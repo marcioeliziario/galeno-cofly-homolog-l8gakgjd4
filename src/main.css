@@ -1,0 +1,109 @@
+/* Global styles - Theme, font, utilities, animations and global components */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Galeno Cofly Homolog - Design System Console / Staging */
+    --background: 222 47% 8%; /* #0B1220 deep slate */
+    --foreground: 214 32% 91%; /* #E2E8F0 */
+
+    --card: 223 45% 12%; /* #111A2E */
+    --card-foreground: 214 32% 91%;
+
+    --popover: 223 45% 12%;
+    --popover-foreground: 214 32% 91%;
+
+    --primary: 189 94% 48%; /* #22D3EE cyan */
+    --primary-foreground: 222 47% 8%;
+
+    --secondary: 223 45% 16%; /* #16223B elevated card */
+    --secondary-foreground: 214 32% 91%;
+
+    --muted: 223 35% 18%;
+    --muted-foreground: 215 20% 65%; /* #94A3B8 */
+
+    --accent: 38 92% 50%; /* #F59E0B amber homologation */
+    --accent-foreground: 222 47% 8%;
+
+    --destructive: 349 89% 60%; /* #FB7185 rose */
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217 33% 17%; /* #1E293B */
+    --input: 217 33% 20%;
+    --ring: 189 94% 48%; /* cyan focus ring */
+
+    --radius: 0.5rem;
+
+    --success: 158 64% 52%; /* #34D399 emerald */
+    --success-foreground: 222 47% 8%;
+
+    --sidebar-background: 223 45% 10%;
+    --sidebar-foreground: 214 32% 91%;
+    --sidebar-primary: 189 94% 48%;
+    --sidebar-primary-foreground: 222 47% 8%;
+    --sidebar-accent: 223 45% 16%;
+    --sidebar-accent-foreground: 214 32% 91%;
+    --sidebar-border: 217 33% 17%;
+    --sidebar-ring: 189 94% 48%;
+  }
+
+  html {
+    scroll-padding-top: 4rem;
+    color-scheme: dark;
+    background-color: #0b1220;
+    color: #e2e8f0;
+    font-family:
+      'Inter',
+      system-ui,
+      -apple-system,
+      sans-serif;
+  }
+
+  /* NEVER REMOVE THIS */
+  section[aria-label='Notifications alt+T'] {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}
+
+@layer utilities {
+  .font-mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  @keyframes pulse-slow {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.4;
+      transform: scale(0.95);
+    }
+  }
+
+  .animate-pulse-slow {
+    animation: pulse-slow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  @keyframes check-in {
+    0% {
+      transform: scale(0.85);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  .animate-check-in {
+    animation: check-in 0.25s ease-out forwards;
+  }
+}
