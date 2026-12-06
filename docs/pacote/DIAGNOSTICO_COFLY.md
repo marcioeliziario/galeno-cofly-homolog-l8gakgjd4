@@ -198,7 +198,10 @@ mensagens de usuários; dados financeiros; tokens; ids das contas.
 ### Procedimento de remoção (antes da reconciliação com o PR #123)
 
 1. Deletar o arquivo `pocketbase/hooks/diagnostico_cofly_matriz.pb.js`.
-2. Remover esta seção (0.0.47) deste documento.
+2. NÃO remover esta seção (0.0.47) deste documento: ao desativar a rota, marcar esta seção como
+   **"DESATIVADA em <data> (commit da remoção)"** (preencher a data e o hash do commit da remoção),
+   preservando TODO o registro histórico — contrato da rota, cenários T1–T4, logs de referência e
+   limitações — para reconciliação com o PR #123.
 3. Fazer deploy do backend e confirmar em `list_backend_functions` que a rota
    `/backend/v1/diagnostico-cofly/matriz` não aparece mais.
 4. Nenhuma limpeza de banco é necessária: a rota não grava nada. Nenhuma migração a reverter.
