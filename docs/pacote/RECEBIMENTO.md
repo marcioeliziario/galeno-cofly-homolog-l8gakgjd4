@@ -152,6 +152,31 @@ Verificação feita sobre os bytes gravados em staging: grep de `&gt; &lt; &amp;
 - Hooks em staging: 3 de 31 (`beta_invites.pb.js`, `cashflow_pagar.pb.js`, `compromissos_serie.pb.js`). Faltam 28 hooks, incluindo `galeno_ia_cofly_chat.pb.js` (recebido anteriormente, fora de staging).
 - `pocketbase/migrations/` e `pocketbase/hooks/` permanecem intocados; nenhuma migração aplicada, nenhum hook instalado, nada publicado.
 
+## Lote 09/17
+
+Segundo lote com hooks `.pb.js`. Continuam em `staging/pacote/hooks/`. Nada foi instalado em `pocketbase/hooks/`.
+
+| Arquivo (staging)                                | Conteúdo                                                                                                                             | Linhas gravadas | Escape HTML (`&gt; &lt; &amp; &quot; &#`) | Truncamento                                                                            | Situação            |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------------- | ----------------------------------------- | -------------------------------------------------------------------------------------- | ------------------- |
+| `staging/pacote/hooks/feedback.pb.js`            | Canal de feedback do usuário, POST/GET `/backend/v1/feedback` (relatos na coleção `beta_feedback`)                                   | 88 linhas       | zero ocorrências                          | íntegro: termina fechando o `routerAdd` do GET com o JSON `success`/`relatos`          | recebido em staging |
+| `staging/pacote/hooks/galeno_ia.pb.js`           | Rotas antigas do Galeno IA (chat, conversas, conversas/{id}) respondendo 410 "Atualize o Galeno para usar o chat Cofly"              | 15 linhas       | zero ocorrências                          | íntegro: termina fechando o último `routerAdd` (GET conversas/{id})                    | recebido em staging |
+| `staging/pacote/hooks/galeno_ia_confirmar.pb.js` | Confirmação/cancelamento de propostas Galeno IA: gravação de plantões em `shifts` com idempotência e auditoria em `galeno_propostas` | 375 linhas      | zero ocorrências                          | íntegro: termina fechando o `routerAdd` do cancelar-proposta com `$apis.requireAuth()` | recebido em staging |
+
+Verificação feita sobre os bytes gravados em staging: grep de `&gt; &lt; &amp; &quot; &#` no diretório `staging/pacote/hooks/` retornou zero ocorrências (agora com 6 hooks); `=>`, `&&` e `<` aparecem literais (ex.: arrow functions e o filtro antidup `"' && data ~ '"`). Os anexos temporários em `src/assets/` foram removidos após a gravação. Não houve comparação byte a byte com o anexo original, pois o temporário é removido.
+
+### Divergências de numeração interna (não corrigidas; nomes de arquivo como referência)
+
+- `feedback.pb.js` cita "v0.0.81" no comentário do topo (mesma versão citada por `0017_beta_programa.js`) e referencia as rotas de administração definidas em "beta_invites.js". Não há ordinal de migração.
+- `galeno_ia.pb.js` não traz número de versão nem ordinal; apenas as três rotas antigas com 410.
+- `galeno_ia_confirmar.pb.js` cita "v0.0.211" no comentário do topo e "v0.0.229" como marcador de versão inline (log de carga, rota de status), além de referenciar "migração 9009" (coleção `galeno_propostas` — a mesma numeração de série alta citada em `0018_galeno_propostas.js`). Não há ordinal de migração próprio.
+- Os comentários internos não alteram a ordem nem o destino de instalação: a instalação futura de hooks segue os nomes dos ARQUIVOS, com conteúdo literal.
+
+### Placar após o lote 09
+
+- Migrações em staging: 0004 a 0021 (18 arquivos) de 20 (meta 0003–0022). Faltam reenvio de 0003 e 0022 (fora de staging, com conteúdo literal íntegro e SHA256SUMS).
+- Hooks em staging: 6 de 31 (`beta_invites.pb.js`, `cashflow_pagar.pb.js`, `compromissos_serie.pb.js`, `feedback.pb.js`, `galeno_ia.pb.js`, `galeno_ia_confirmar.pb.js`). Faltam 25 hooks, incluindo `galeno_ia_cofly_chat.pb.js` (recebido anteriormente, fora de staging).
+- `pocketbase/migrations/` e `pocketbase/hooks/` permanecem intocados; nenhuma migração aplicada, nenhum hook instalado, nada publicado.
+
 ## Arquivos de referência recebidos anteriormente (não estão em staging)
 
 | Arquivo                           | Situação                                                                     |
@@ -168,5 +193,5 @@ Verificação feita sobre os bytes gravados em staging: grep de `&gt; &lt; &amp;
 ## Pendências
 
 - Reenvio pelo usuário de 0003 e 0022 (fora de staging) com conteúdo literal íntegro e SHA256SUMS.
-- Lotes seguintes: 28 dos 31 hooks `.pb.js` ainda não recebidos (3 de 31 em staging após o lote 08).
+- Lotes seguintes: 25 dos 31 hooks `.pb.js` ainda não recebidos (6 de 31 em staging após o lote 09).
 - Nenhuma instalação em `pocketbase/migrations/` ou `pocketbase/hooks/` foi autorizada neste lote.
