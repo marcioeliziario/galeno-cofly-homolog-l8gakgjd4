@@ -83,6 +83,28 @@ Verificação feita sobre os bytes gravados em staging (grep de entidades HTML n
 - Pendentes de recebimento: 0016–0021 (6 migrações) e os 31 hooks `.pb.js`.
 - Meta: 20 migrações (0003–0022) + 31 hooks `.pb.js`. Migrações recebidas em staging: 12 de 20 (0003 e 0022 ainda não contam, pois precisam ser reenviadas com conteúdo literal). Hooks recebidos: 0 de 31.
 
+## Lote 06/17
+
+| Arquivo (staging)                                     | Migração (conteúdo)                                                          | Linhas gravadas | Escape HTML (`&gt; &lt; &amp; &quot; &#`) | Truncamento                                                                                    | Situação            |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------- | --------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------- |
+| `staging/pacote/migracoes/0016_repasse_pagamentos.js` | "v0.0.70" (coleção repasse_pagamentos; sem ordinal no comentário)            | 98 linhas       | zero ocorrências                          | íntegro: `migrate(` fecha com `)` após a down que remove `repasse_pagamentos`                  | recebido em staging |
+| `staging/pacote/migracoes/0017_beta_programa.js`      | "v0.0.81" (coleções beta_invites e beta_feedback; sem ordinal no comentário) | 126 linhas      | zero ocorrências                          | íntegro: termina fechando o `migrate()` com a down que remove `beta_invites` e `beta_feedback` | recebido em staging |
+| `staging/pacote/migracoes/0018_galeno_propostas.js`   | "migração 9009" (coleção galeno_propostas; contrato de confirmação)          | 95 linhas       | zero ocorrências                          | íntegro: termina fechando o `migrate()` com a down que remove `galeno_propostas`               | recebido em staging |
+
+Verificação feita sobre os bytes gravados em staging (grep de entidades HTML no diretório: zero ocorrências; `=>` e `&&` aparecem literais). Os anexos temporários em `src/assets/` foram removidos após a gravação; não houve comparação byte a byte com o anexo original.
+
+### Divergências de numeração interna (não corrigidas; instalação pelos nomes de arquivo)
+
+- `0016_repasse_pagamentos.js` se identifica apenas como "v0.0.70" no comentário do topo, sem ordinal de migração. O arquivo é 0016.
+- `0017_beta_programa.js` se identifica apenas como "v0.0.81" no comentário do topo, sem ordinal de migração. O arquivo é 0017.
+- `0018_galeno_propostas.js` se identifica como "migração 9009" no comentário do topo (`Galeno IA — migração 9009`). Esse número não segue a sequência dos demais; o arquivo é 0018.
+- Os comentários internos não alteram a ordem de instalação: a instalação futura segue os nomes e ordinais dos ARQUIVOS, com conteúdo literal.
+
+### Placar após o lote 06
+
+- Migrações em staging: 0004 a 0018 (15 arquivos) de 20 (meta 0003–0022).
+- Faltam: 0019, 0020 e 0021 (ainda não recebidas); reenvio de 0003 e 0022 (fora de staging, conteúdo literal íntegro e SHA256SUMS); e os 31 hooks `.pb.js` (0 de 31 recebidos).
+
 ## Arquivos de referência recebidos anteriormente (não estão em staging)
 
 | Arquivo                           | Situação                                                                     |
