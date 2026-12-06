@@ -131,3 +131,75 @@ Reconciliação com o PR #123: o retry é divergência intencional do pacote ori
 Validação: cenários (a) a (f) do roteiro foram verificados por leitura do código, não por execução com stub de
 `$http` (o runtime do laboratório não expõe mock de `$http` para o hook). Teste funcional com a Cofly real não foi
 executado para não gerar chamadas ao provedor.
+
+## Versão 0.0.47 — matriz de diagnóstico T1–T4 (`[cofly-matriz]`) — MECANISMO TEMPORÁRIO
+
+**Mecanismo temporário de homologação, a REMOVER antes da reconciliação com o PR #123.** Não faz parte do pacote
+comercial definitivo. Arquivo próprio: `pocketbase/hooks/diagnostico_cofly_matriz.pb.js`. O hook principal
+`galeno_ia_cofly_chat.pb.js` não foi alterado nesta versão (byte a byte) e seu retry permanece como está.
+
+Objetivo: isolar, numa matriz controlada, se o HTTP 200 com `content` vazio (len=0) e sem `usage` vem do payload
+ou do provedor, variando uma única coisa por cenário.
+
+### Contrato da rota
+
+- `POST /backend/v1/diagnostico-cofly/matriz` — única rota nova desta versão.
+- Autenticação PocketBase obrigatória: sem token, `401`.
+- Autorização: somente as duas contas sintéticas da homologação (ids constantes no arquivo, nunca logados).
+  Qualquer outro usuário autenticado recebe `403`.
+- Validade: até `2026-12-07T12:00:00Z`. Após esse instante, `410 Gone` sem chamar o provedor.
+- Corpo: exclusivamente `{"cenario": 1|2|3|4}`. Qualquer campo adicional, tipo ou valor fora de 1–4: `400`.
+- Resposta ao chamador: somente `{"cenario": N, "resultado": "ok"|"vazio"|"erro", "detalhe": "<mensagem neutra>"}`.
+  Nenhum conteúdo do provedor volta ao cliente.
+- Códigos extras: `409` quando o cenário já foi executado nesta instância ou há chamada em andamento;
+  `503` quando modelo ou credencial não estão configurados.
+
+### Os 4 cenários (mesma mensagem de usuário nos quatro; modelo, chave e endpoint do chat)
+
+Mensagem fixa de usuário: "Diagnóstico de homologação: responda apenas com a palavra OK."
+
+- **T1** — payload mínimo: `model` + `messages` com somente a mensagem `user`.
+- **T2** — T1 + `max_tokens: 700` + `temperature: 0`.
+- **T3** — T2 + mensagem `system` com a instrução de sistema do Galeno (cópia literal da constante do hook principal).
+- **T4** — T3 + contexto financeiro SINTÉTICO fixo (dados fictícios, constante no arquivo; zero consulta a coleções).
+
+Única variável de diferenciação: T1→T2 (parâmetros de geração), T2→T3 (mensagem `system`), T3→T4 (contexto sintético).
+
+### Limite de chamadas e mecanismo do contador
+
+- Uma única tentativa por execução, sem retry.
+- Uma chamada upstream por cenário no total: o estado fica em `$app.store()` (chaves `cofly-matriz:usado:<n>`).
+  Marca-se o cenário como usado ANTES do envio, então falha também consome a tentativa.
+- Bloqueio de concorrência: chave `cofly-matriz:em-andamento` no mesmo store; chamada concorrente recebe `409`.
+- **Limitação honesta:** o estado vive em memória do processo do PocketBase. É zerado em restart do runtime.
+  Portanto o limite de 4 chamadas é garantido somente dentro de uma mesma instância em execução. Após um restart,
+  os cenários podem ser executados de novo. Não há coleção permitida para persistir o contador (sem migrações nesta
+  rodada).
+- Prazo máximo de cada chamada: 60 s.
+
+### O que é logado (`[cofly-matriz]`, uma linha por tentativa)
+
+`cenario`, `statusHttp`, `payloadBytes`, `qtdMensagens`, `respostaLen` (comprimento do content), `usage`
+(`presente`/`ausente`), `finish_reason` (somente se casar com `[a-z_]{1,32}`, senão `indisponivel`),
+`duracaoMs`, `resultado`.
+
+### O que é PROIBIDO logar
+
+Chave ou qualquer credencial; headers de autenticação; payload completo; corpo bruto da resposta; texto do content;
+mensagens de usuários; dados financeiros; tokens; ids das contas.
+
+### Verificação desta versão
+
+- Executado: `run_qa` (lint, typecheck, build) após a escrita; carregamento da rota em `list_backend_functions`.
+- Por leitura de código (NÃO executado): autenticação 401, restrição 403, validação 400, 410 após a validade,
+  limite por cenário, bloqueio concorrente, redação do log e ausência de exposição de credenciais.
+- **Nenhuma chamada real à Cofly foi feita nesta rodada.** Nenhum dado gravado; nenhuma migração; nenhuma coleção nova.
+
+### Procedimento de remoção (antes da reconciliação com o PR #123)
+
+1. Deletar o arquivo `pocketbase/hooks/diagnostico_cofly_matriz.pb.js`.
+2. Remover esta seção (0.0.47) deste documento.
+3. Fazer deploy do backend e confirmar em `list_backend_functions` que a rota
+   `/backend/v1/diagnostico-cofly/matriz` não aparece mais.
+4. Nenhuma limpeza de banco é necessária: a rota não grava nada. Nenhuma migração a reverter.
+5. Opcional: remover a entrada de `[cofly-matriz]` da análise de logs já coletada, se for o caso.
