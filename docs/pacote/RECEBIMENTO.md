@@ -22,6 +22,27 @@ Observação sobre a cópia: o conteúdo foi gravado a partir do texto do anexo 
 - `0006_goal_movements_rules.js` se auto-intitula "0008" no comentário do topo. O arquivo é 0006.
 - Os comentários internos não alteram a ordem de instalação: a instalação usa os nomes e ordinais dos arquivos, com conteúdo literal.
 
+## Lote 03/17
+
+| Arquivo (staging)                                       | Migração (conteúdo)                                              | Linhas gravadas | Escape HTML (`&gt; &lt; &amp; &quot; &#`) | Truncamento                                                             | Situação            |
+| ------------------------------------------------------- | ---------------------------------------------------------------- | --------------- | ----------------------------------------- | ----------------------------------------------------------------------- | ------------------- |
+| `staging/pacote/migracoes/0007_goal_aporte_natureza.js` | "0009" (natureza em goal_movements + índices)                    | 77 linhas       | zero ocorrências                          | íntegro: `migrate(` fecha com `)` após a down de `goal_movements`       | recebido em staging |
+| `staging/pacote/migracoes/0008_shift_exceptions.js`     | "0010" (coleção shift_exceptions)                                | 84 linhas       | zero ocorrências                          | íntegro: termina fechando o `migrate()` com a down que remove a coleção | recebido em staging |
+| `staging/pacote/migracoes/0009_cashflow.js`             | "0011" (cashflow_recurrences, cashflow_balances, cashflow_items) | 190 linhas      | zero ocorrências                          | íntegro: termina fechando o `migrate()` com a down das três coleções    | recebido em staging |
+
+Verificação feita sobre os bytes gravados em staging (grep de entidades HTML: zero ocorrências). Os anexos temporários em `src/assets/` foram removidos após a gravação; não houve comparação byte a byte com o anexo original.
+
+### Divergências de ordinal (não corrigidas; instalação pelos nomes de arquivo)
+
+- `0007_goal_aporte_natureza.js` se intitula "Migração 0009" no comentário do topo e no `console.log`. O arquivo é 0007.
+- `0008_shift_exceptions.js` se intitula "Migração 0010" no comentário do topo e no `console.log`. O arquivo é 0008.
+- `0009_cashflow.js` se intitula "Migração 0011" no comentário do topo e no `console.log`. O arquivo é 0009.
+
+### Placar após o lote 03
+
+- Migrações recebidas em staging: 0004, 0005, 0006, 0007, 0008, 0009.
+- Pendentes: 0003 (recebida anteriormente, fora de staging), 0010–0021, e os 31 hooks `.pb.js`.
+
 ## Arquivos de referência recebidos anteriormente (não estão em staging)
 
 | Arquivo                           | Situação                                                                     |
@@ -32,5 +53,5 @@ Observação sobre a cópia: o conteúdo foi gravado a partir do texto do anexo 
 
 ## Pendências
 
-- Lotes seguintes (migrações 0007–0022 e os 31 hooks `.pb.js`) ainda não recebidos.
+- Lotes seguintes (migrações 0010–0022 e os 31 hooks `.pb.js`) ainda não recebidos.
 - Nenhuma instalação em `pocketbase/migrations/` ou `pocketbase/hooks/` foi autorizada neste lote.
