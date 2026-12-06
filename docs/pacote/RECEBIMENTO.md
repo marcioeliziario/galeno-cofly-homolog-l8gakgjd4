@@ -235,14 +235,6 @@ Observação sobre as contagens: o RECEBIMENTO.md registrava 691/594/506 linhas 
 
 NÃO houve re-download das URLs de armazenamento da mensagem anterior nesta rodada: a revalidação foi feita pelos anexos REENVIADOS da mensagem atual (método autorizado pelo usuário em lugar da comparação via URLs). A integridade confirmada é a da cópia em staging frente ao anexo reenviado.
 
-## Arquivos de referência recebidos anteriormente (não estão em staging)
-
-| Arquivo                           | Situação                                                                     |
-| --------------------------------- | ---------------------------------------------------------------------------- |
-| `0003_create_core_collections.js` | recebido anteriormente, verificado em run anterior; não está em staging      |
-| `0022_schema_homologacao.js`      | recebido anteriormente, verificado em run anterior; não está em staging      |
-| `galeno_ia_cofly_chat.pb.js`      | hook recebido anteriormente, verificado em run anterior; não está em staging |
-
 ### Placar após o lote 05
 
 - Migrações recebidas em staging: 0004, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012, 0013, 0014, 0015 (12 arquivos).
@@ -418,10 +410,41 @@ Método de recebimento: os três anexos vieram EMBUTIDOS na mensagem, sem URL de
 - Faltam 2 hooks: `recurrences_generate.pb.js` (nunca recebido — identificado pelo MANIFESTO) e `galeno_ia_cofly_chat.pb.js` (recebido antes, fora de staging, precisa de reenvio).
 - `pocketbase/migrations/` e `pocketbase/hooks/` permanecem intocados; nenhuma migração aplicada, nenhum hook instalado, nada publicado.
 
-## Pendências
+## REENVIO pós-lote 17 (3 arquivos; agora em staging)
 
-- Reenvio pelo usuário de 0003 e 0022 (fora de staging) com conteúdo literal íntegro e SHA256SUMS.
-- Reenvio de `galeno_ia_cofly_chat.pb.js` (fora de staging) e PRIMEIRO recebimento de `recurrences_generate.pb.js` — os 2 hooks que faltam para 31/31 (29 de 31 em staging após o lote 17).
+Os 3 arquivos ausentes do primeiro envio (removidos na limpeza pós-teste) foram REENVIADOS
+pelo usuário como anexos EMBUTIDOS da mensagem atual, salvos via `save_uploaded_assets` em
+`src/assets/` e copiados LITERALMENTE para staging com os nomes originais do pacote
+(sufixos aleatórios e extensão `.txt` removidos). Zero reconstrução, zero correção de código.
+Nada foi instalado em `pocketbase/`.
+
+| Arquivo (staging)                                          | Conteúdo                                                                                                                                           | Linhas gravadas                                              | Escape HTML (`&gt; &lt; &amp; &quot; &#`) | Truncamento                                                                                   | Situação            |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------- |
+| `staging/pacote/migracoes/0003_create_core_collections.js` | Coleções-base: categories, places, entries e goals (regras de dono, índices owner+coluna)                                                          | 164 linhas                                                   | zero ocorrências                          | íntegro: `migrate(` fecha com `)` após a down que deleta goals/entries/places/categories      | recebido em staging |
+| `staging/pacote/migracoes/0022_schema_homologacao.js`      | Migração aditiva de laboratório: array `definitions` (41 coleções) + gravação de `cofly_modelo_preferencial` = `claude-sonnet-4-5` em `app_config` | 67 linhas (linha 3 = 46k+ caracteres do array `definitions`) | zero ocorrências                          | íntegro: termina fechando o `migrate()` após `app.save(model)` de `cofly_modelo_preferencial` | recebido em staging |
+| `staging/pacote/hooks/galeno_ia_cofly_chat.pb.js`          | Chat Cofly exclusiva (fase 1): POST `/backend/v1/galeno-ia/cofly/chat` server-side, sem `$ai`, sem fallback                                        | 381 linhas                                                   | zero ocorrências                          | íntegro: termina fechando o `routerAdd` do POST com `$apis.requireAuth()`                     | recebido em staging |
+
+Verificação feita sobre os bytes gravados em staging: grep de `&gt; &lt; &amp; &quot; &#` sobre os 3 arquivos retornou zero ocorrências; `=>`, `&&`, `<` e `>` aparecem literais (ex.: `(app) => {`, `!= '' && owner = @request.auth.id`, `i<meses.length`, `/// <reference path=...`). Os anexos temporários em `src/assets/` foram removidos após a gravação. Não houve comparação byte a byte com o anexo original, pois o temporário é removido.
+
+### Divergências de numeração interna (não corrigidas; nomes de arquivo como referência)
+
+- `0003_create_core_collections.js` não traz comentário de topo com ordinal/versão (abre direto em `migrate(`). O arquivo é 0003.
+- `0022_schema_homologacao.js` se descreve apenas como "Generated from the pinned schema inventory. Additive laboratory migration." — sem ordinal interno. O arquivo é 0022 (fecha a sequência 0003–0022 do pacote; a instalação futura segue o ordinal do ARQUIVO).
+- `galeno_ia_cofly_chat.pb.js` cita apenas "Cofly exclusiva (fase 1)" no comentário do topo — sem versão `v0.0.x` e sem ordinal de migração (diferente dos demais hooks `galeno_ia_*`, que citam versões internas).
+- Os comentários internos não alteram a ordem nem o destino de instalação: a instalação futura segue os nomes e ordinais dos ARQUIVOS, com conteúdo literal.
+
+### Placar após o reenvio (pós-lote 17)
+
+- Migrações em staging: **20 de 20** (0003 a 0022, ordinais consecutivos, sem lacunas).
+- Hooks em staging: **30 de 31** (todos os 29 do lote 17 + `galeno_ia_cofly_chat.pb.js` agora em staging).
+- Total em staging: **50 de 51 arquivos** do pacote.
+- Falta 1 arquivo: `recurrences_generate.pb.js` — NUNCA recebido em nenhum lote (08–17) nem no reenvio.
+- `pocketbase/migrations/` e `pocketbase/hooks/` permanecem intocados; nenhuma migração aplicada, nenhum hook instalado, nada publicado.
+
+## Pendências (atualizadas após o REENVIO pós-lote 17)
+
+- RESOLVIDO no reenvio desta rodada: `0003_create_core_collections.js`, `0022_schema_homologacao.js` e `galeno_ia_cofly_chat.pb.js` agora estão em staging (ver seção "REENVIO pós-lote 17").
+- PENDENTE: PRIMEIRO recebimento de `recurrences_generate.pb.js` — NUNCA recebido em nenhum lote (08–17) nem no reenvio; é o único arquivo que falta para 51/51.
 - Nenhuma instalação em `pocketbase/migrations/` ou `pocketbase/hooks/` foi autorizada em nenhum lote.
 
 ## CONFERÊNCIA FINAL (pré-instalação)
@@ -430,32 +453,29 @@ Conferência integral de `staging/pacote/` contra o MANIFESTO do pacote (`docs/p
 fonte do commit `42cd6f5b61984a6cb095bcc393659d05c6bdaa50`), feita nesta rodada, SEM instalar nada.
 Resultado detalhado e inventário completo em `docs/pacote/CONFERENCIA_FINAL.md`; resumo abaixo.
 
-### Placar final de recebimento
+### Placar final de recebimento (atualizado após o REENVIO pós-lote 17)
 
-- Migrações em staging: **18 de 20** — `0004` a `0021`, ordinais consecutivos e sem lacunas.
-- Hooks em staging: **29 de 31**, todos com extensão `.pb.js`, sem duplicados.
-- Total em staging: **47 de 51 arquivos** do pacote.
+- Migrações em staging: **20 de 20** — `0003` a `0022`, ordinais consecutivos e sem lacunas.
+- Hooks em staging: **30 de 31**, todos com extensão `.pb.js`, sem duplicados.
+- Total em staging: **50 de 51 arquivos** do pacote.
 
-### Ausentes (4 arquivos)
+### Ausentes (1 arquivo)
 
-| Arquivo                           | Situação                                                                                |
-| --------------------------------- | --------------------------------------------------------------------------------------- |
-| `0003_create_core_collections.js` | recebido no primeiro envio, REMOVIDO após teste; NÃO está em staging — reenvio pendente |
-| `0022_schema_homologacao.js`      | recebido no primeiro envio, REMOVIDO após teste; NÃO está em staging — reenvio pendente |
-| `galeno_ia_cofly_chat.pb.js`      | recebido no primeiro envio, REMOVIDO após teste; NÃO está em staging — reenvio pendente |
-| `recurrences_generate.pb.js`      | NUNCA recebido em nenhum lote (08–17) — primeiro recebimento pendente                   |
+| Arquivo                      | Situação                                                             |
+| ---------------------------- | -------------------------------------------------------------------- |
+| `recurrences_generate.pb.js` | NUNCA recebido em nenhum lote (08–17) nem no reenvio — único ausente |
 
 ### Duplicados e nomes divergentes
 
-- Duplicados: **nenhum** (29 hooks únicos, 18 migrações únicas).
-- Nomes divergentes do MANIFESTO: **nenhum** (todos os 47 arquivos batem byte a byte no nome).
+- Duplicados: **nenhum** (30 hooks únicos, 20 migrações únicas).
+- Nomes divergentes do MANIFESTO: **nenhum** (todos os 50 arquivos batem byte a byte no nome).
 - Divergências de numeração INTERNA (comentários dos arquivos) já registradas lote a lote acima; não impedem a conferência, e a instalação continua sendo pelos nomes dos ARQUIVOS.
 
 ### Integridade (grep de entidades HTML sobre staging/pacote inteiro)
 
 - Padrões grepados: `&gt;`, `&lt;`, `&amp;`, `&quot;`, `&#`.
-- Resultado: **zero ocorrências** sobre os 47 arquivos (18 migrações + 29 hooks).
-- Terminações coerentes já validadas lote a lote (ver seções de cada lote); nada de estranho encontrado nesta rodada que exigisse nova amostragem.
+- Resultado: **zero ocorrências** sobre os 50 arquivos (20 migrações + 30 hooks), reconfirmado sobre os 3 arquivos do reenvio nesta rodada.
+- Terminações coerentes já validadas lote a lote (ver seções de cada lote) e nos 3 arquivos do reenvio (0003 fecha o `migrate()` com a down que deleta goals/entries/places/categories; 0022 fecha o `migrate()` após `app.save(model)` de `cofly_modelo_preferencial`; o hook fecha o `routerAdd` do POST `/backend/v1/galeno-ia/cofly/chat` com `$apis.requireAuth()`).
 
 ### Estado do backend verificado nesta rodada
 
@@ -467,14 +487,11 @@ Resultado detalhado e inventário completo em `docs/pacote/CONFERENCIA_FINAL.md`
 
 ### IMPEDIMENTOS para a instalação
 
-A instalação segue PROIBIDA até que os 4 arquivos ausentes sejam reenviados/recebidos com conteúdo literal íntegro (protocolo do projeto, que veda reconstruir código a partir de trechos):
+A instalação segue PROIBIDA até que o único arquivo ausente seja recebido com conteúdo literal íntegro (protocolo do projeto, que veda reconstruir código a partir de trechos):
 
-1. `0003_create_core_collections.js` — sem ela, nenhuma das coleções-base do pacote existe; instalar 0004–0021 sobre o backend atual falharia (as demais migrações presumem coleções criadas em 0003).
-2. `0022_schema_homologacao.js` — fecha a sequência do pacote; sem ela a instalação ficaria pela metade.
-3. `galeno_ia_cofly_chat.pb.js` — hook principal do chat do Galeno IA, citado como rota central pelos demais hooks do mesmo módulo; sem ele o módulo IA fica incompleto.
-4. `recurrences_generate.pb.js` — nunca recebido; sem ele o módulo de recorrências fica sem a rota de geração registrada no MANIFESTO.
+1. `recurrences_generate.pb.js` — nunca recebido (lotes 08–17 e reenvio); sem ele o módulo de recorrências fica sem a rota de geração registrada no MANIFESTO.
 
-Instalar com a lista incompleta exigiria reconstruir código, o que é proibido pelo protocolo. Próximo passo: reenvio dos 4 arquivos, depois nova conferência e só então autorização explícita do usuário para instalar.
+Os 3 demais arquivos que faltavam (0003, 0022 e galeno_ia_cofly_chat) foram reenviados nesta rodada e estão íntegros em staging. Próximo passo: envio de `recurrences_generate.pb.js`, depois nova conferência e só então autorização explícita do usuário para instalar.
 
 ### Arquivos desta rodada
 
