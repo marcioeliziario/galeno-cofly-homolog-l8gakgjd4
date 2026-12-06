@@ -229,3 +229,46 @@ mensagens de usuários; dados financeiros; tokens; ids das contas.
    `/backend/v1/diagnostico-cofly/matriz` não aparece mais.
 4. Nenhuma limpeza de banco é necessária: a rota não grava nada. Nenhuma migração a reverter.
 5. Opcional: remover a entrada de `[cofly-matriz]` da análise de logs já coletada, se for o caso.
+
+## Versão 0.0.51 — verificação de IPv4 de egress (`[egress-ip]`) — CONCLUÍDA, mecanismo REMOVIDO em 2026-12-06
+
+**Status: verificação CONCLUÍDA com sucesso; mecanismo (cron temporário `diagnostico-egress-ip`, arquivo
+`pocketbase/hooks/diagnostico_egress_ip_cron.pb.js`) REMOVIDO em 2026-12-06.**
+
+### Evidência observada (execução do cron temporário em 2026-12-06 às 14:34:00 UTC)
+
+Linha registrada em `list_logs` source=hooks:
+
+```
+[egress-ip] ip=34.193.171.91 duracao_ms=119
+```
+
+- Mecanismo: job cron `diagnostico-egress-ip` a cada minuto, GET a `api.ipify.org`, log de uma única linha
+  com o IP resultante e a duração da chamada (apenas metadados, sem credenciais nem conteúdo).
+- Resultado: IPv4 de saída do runtime PocketBase = **34.193.171.91**, em **119 ms**.
+- Conclusão da verificação: o IP de saída é **idêntico ao IP autorizado junto à Cofly** (34.193.171.91) —
+  a origem das chamadas do backend não é causa das rejeições/redivergências observadas.
+- Nenhum dado sensível foi logado nesta verificação (somente IP público de egress e duração).
+
+### Remoção
+
+- Arquivo `pocketbase/hooks/diagnostico_egress_ip_cron.pb.js` deletado em 2026-12-06; job `diagnostico-egress-ip`
+  deixa de existir após o deploy desta versão. Estado esperado do agendador após a remoção: somente
+  `recurrences-generate` (00:10 UTC) e `compromissos-serie-generate` (00:20 UTC), ambos RUNNING.
+
+## Encerramento da investigação Cofly — conclusão consolidada (2026-12-06)
+
+Investigação encerrada em 2026-12-06, com base nas evidências efetivamente observadas neste documento
+(`[cofly-diagnostico]`, `[cofly-shape]`, `[cofly-resiliencia]` e matriz T1–T4 da seção 0.0.47):
+
+- Sintoma persistente: gerações vazias — HTTP 200, `content` com `len=0`, chave `usage` ausente e
+  `finish_reason=stop`.
+- A matriz T1–T4 demonstrou que o sintoma ocorre **inclusive com o payload mínimo** (T1: sem `system` e sem
+  contexto financeiro), em todos os 4 cenários. Portanto a causa **não** está no payload do Galeno:
+  **a causa é do provedor Cofly**.
+- Ação de correção: **junto ao provedor Cofly** (a divergência estrutural marcada — respostas vazias sem
+  `usage`, sucessos com `usage` — segue como marcador para esse contato).
+- A integração segue **operacional** no Galeno: o hook principal `galeno_ia_cofly_chat.pb.js` mantém o retry
+  único para conteúdo vazio (versão 0.0.45), que mitiga o sintoma quando a segunda chamada responde válida.
+- O hook principal e seu mecanismo de retry NÃO foram alterados neste encerramento. Nenhum endpoint, modelo,
+  credencial, parser, migração ou registro foi modificado; nenhuma chamada à Cofly foi feita nesta rodada.
