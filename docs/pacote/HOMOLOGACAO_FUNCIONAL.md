@@ -271,7 +271,7 @@ A janela de logs de crons lida nesta rodada **não cobre nenhuma execução** (n
 ## 6. Pendente para próximas rodadas
 
 - **ONDE ESTA RODADA PAROU (0.0.41):** contas A/B CONFIRMADAS por leitura viva (ids no §1), autoinscrição desativada reconfirmada (regra `create` nula, 2 usuários no total), base de negócio ainda 0 registros, crons RUNNING sem ciclo na janela de logs (§5.6), ambiente do agente sem POST (§0) — execução segue pelo roteiro §5.2 (login + 401s + isolamento) → §5.3 (seed A e B) → §5.5 (os 12 testes, grupos 1–3), preenchendo a placa de resultado e a tabela do §3.
-- **Etapa 4 (NÃO executada, permanece o gate):** testes reais da Cofly — chat, proposta end-to-end (preparar → confirmar) com a API externa. Nenhuma chamada à Cofly foi feita pelo agente.
+- **Etapa 4 (parcial):** primeira consulta autenticada real à Cofly APROVADA em 2026-12-06 12:56 UTC (v0.0.43, HTTP 200; seção 0a). Pendente: proposta end-to-end (preparar → confirmar) e demais testes do §5.5. Nenhuma chamada à Cofly foi feita pelo agente.
 - **Etapa 5:** validação dos crons (§5.6 — primeiro ciclo após 00:10/00:20 UTC) e CORS (Origin + OPTIONS para frontend externo).
 - Creds nunca expostas: senhas/tokens das contas não constam em nenhum arquivo, log ou commit; o roteiro usa placeholders.
 - Rota `/backend/v1/galeno-ia/cofly/chat` preparada: comportamento sem `COFLY_API_KEY` (503 sem gravação) documentado; teste com a chave ativa fica para a Etapa 4.
