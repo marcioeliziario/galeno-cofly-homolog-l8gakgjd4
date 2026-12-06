@@ -1,4 +1,12 @@
-// v0.0.16 — Hook de pagamentos/liquidação de compromissos (transacional).
+// v0.0.17 — Hook de pagamentos/liquidação de compromissos (transacional).
+//
+// v0.0.17 (0.0.54, homologação): diagnóstico de logs nos ramos de 400 —
+// `compromisso não encontrado` distingue (APENAS em log de servidor, nunca na
+// resposta ao cliente) id inexistente de dono divergente. Motivo: o HTTP 400 de
+// 2026-12-06 14:08:45 UTC (item u4ahcmcfnsg0490) ficou sem causa provável entre
+// "token da conta B" e outra falha; com o log, a próxima ocorrência é provável.
+// Comportamento externo idêntico ao pacote original (v0.0.16): mesma resposta
+// 400 genérica, sem revelar existência de registro de outro dono.
 //
 // POST /backend/v1/cashflow/{id}/pagar
 //   body: { valor, data_efetiva, obs?, key }
@@ -57,9 +65,18 @@ routerAdd(
         try {
           item = txApp.findRecordById('cashflow_items', id)
         } catch (_) {
+          console.log('[cashflow-pagar] 400 id-inexistente item=' + id + ' auth=' + ownerId)
           throw new BadRequestError('compromisso não encontrado')
         }
         if (item.getString('owner') !== ownerId) {
+          console.log(
+            '[cashflow-pagar] 400 dono-divergente item=' +
+              id +
+              ' auth=' +
+              ownerId +
+              ' ownerDoItem=' +
+              item.getString('owner'),
+          )
           throw new BadRequestError('compromisso não encontrado')
         }
         if (item.getString('situacao') === 'cancelado') {
@@ -127,6 +144,7 @@ routerAdd(
       })
     } catch (err) {
       const msg = String(err && err.message ? err.message : err)
+      console.log('[cashflow-pagar] 400 inesperado item=' + id + ' erro=' + msg)
       return e.json(400, { success: false, error: msg })
     }
 
