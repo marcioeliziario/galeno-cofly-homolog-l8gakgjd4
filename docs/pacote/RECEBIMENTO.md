@@ -177,6 +177,50 @@ Verificação feita sobre os bytes gravados em staging: grep de `&gt; &lt; &amp;
 - Hooks em staging: 6 de 31 (`beta_invites.pb.js`, `cashflow_pagar.pb.js`, `compromissos_serie.pb.js`, `feedback.pb.js`, `galeno_ia.pb.js`, `galeno_ia_confirmar.pb.js`). Faltam 25 hooks, incluindo `galeno_ia_cofly_chat.pb.js` (recebido anteriormente, fora de staging).
 - `pocketbase/migrations/` e `pocketbase/hooks/` permanecem intocados; nenhuma migração aplicada, nenhum hook instalado, nada publicado.
 
+## Lote 10/17
+
+Terceiro lote com hooks `.pb.js`. Recebido NESTA rodada via re-download das URLs de armazenamento dos anexos da mensagem anterior (o processamento havia sido interrompido por orçamento esgotado). Continuam em `staging/pacote/hooks/`. Nada foi instalado em `pocketbase/hooks/`.
+
+| Arquivo (staging)                                            | Conteúdo                                                                                                                                                                                        | Linhas gravadas | Escape HTML (`&gt; &lt; &amp; &quot; &#`) | Truncamento                                                                    | Situação            |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------- | ------------------------------------------------------------------------------ | ------------------- |
+| `staging/pacote/hooks/galeno_ia_consultas_financeiras.pb.js` | Leitura financeira read-only, GET `/backend/v1/galeno-ia/consultar-financeiro` (allowlist de módulos: entries, cashflow\_\*, goals, goal_movements, categories, recurrences, cashflow_balances) | 111 linhas      | zero ocorrências                          | íntegro: termina fechando o `routerAdd` do GET com `$apis.requireAuth()`       | recebido em staging |
+| `staging/pacote/hooks/galeno_ia_edicao_lancamentos.pb.js`    | Edição controlada de entries (descricao/valor/obs): `preparar-edicao-lancamento` e `confirmar-edicao-lancamento`, transacional                                                                  | 214 linhas      | zero ocorrências                          | íntegro: termina fechando o `routerAdd` do confirmar com `$apis.requireAuth()` | recebido em staging |
+| `staging/pacote/hooks/galeno_ia_imagem.pb.js`                | Anexos do Galeno IA: POST `/backend/v1/galeno-ia/imagem-anexo` (503 indisponível) e DELETE do anexo (só o dono; coleção `galeno_ia_anexos`)                                                     | 28 linhas       | zero ocorrências                          | íntegro: termina fechando o `routerAdd` do DELETE com o JSON `excluido: true`  | recebido em staging |
+
+Verificação feita sobre os bytes gravados em staging: grep de `&gt; &lt; &amp; &quot; &#` retornou zero ocorrências; `=>`, `&&` e `<` aparecem literais (ex.: arrow functions `(e) => {` e filtros `'owner = {:owner} && entry_id = {:entry}'`). Os arquivos foram gravados a partir da leitura integral das URLs de armazenamento dos anexos (todas acessíveis, sem expiração). Não houve comparação byte a byte com o anexo original.
+
+### Divergências de numeração interna (não corrigidas; nomes de arquivo como referência)
+
+- `galeno_ia_consultas_financeiras.pb.js` não cita ordinal de migração nem versão no comentário do topo.
+- `galeno_ia_edicao_lancamentos.pb.js` cita "migração 9097" ("Requer migração 9097") no comentário do topo — outra numeração de série alta (mesma família de 9009/9028/9045). O arquivo do hook não tem ordinal próprio.
+- `galeno_ia_imagem.pb.js` não cita ordinal de migração nem versão; referência à coleção `galeno_ia_anexos`.
+- Os comentários internos não alteram a ordem nem o destino de instalação: a instalação futura de hooks segue os nomes dos ARQUIVOS, com conteúdo literal.
+
+## Lote 11/17
+
+Quarto lote com hooks `.pb.js`, recebido como anexos da mensagem atual (`save_uploaded_assets`). Continuam em `staging/pacote/hooks/`. Nada foi instalado em `pocketbase/hooks/`.
+
+| Arquivo (staging)                                  | Conteúdo                                                                                                                                                                                                                                               | Linhas gravadas | Escape HTML (`&gt; &lt; &amp; &quot; &#`) | Truncamento                                                                    | Situação            |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | ----------------------------------------- | ------------------------------------------------------------------------------ | ------------------- |
+| `staging/pacote/hooks/galeno_ia_importacao.pb.js`  | Reconciliação server-side de lotes de plantões candidatos: `preparar-importacao-plantoes` (prévia em `galeno_propostas`, tipo `plantoes_importacao`, classificação item a item) e `confirmar-importacao-plantoes` (transacional, revalida item a item) | 691 linhas      | zero ocorrências                          | íntegro: termina fechando o `routerAdd` do confirmar com `$apis.requireAuth()` | recebido em staging |
+| `staging/pacote/hooks/galeno_ia_lancamentos.pb.js` | FASE O2 — lançamentos por linguagem natural: `lancamento-contexto`, `preparar-lancamento` (prévia em `galeno_propostas`, tipo `lancamento_criacao`, checagem de duplicata por RANGE de data) e `confirmar-lancamento` (transacional, grava 1 entry)    | 594 linhas      | zero ocorrências                          | íntegro: termina fechando o `routerAdd` do confirmar com `$apis.requireAuth()` | recebido em staging |
+| `staging/pacote/hooks/galeno_ia_operacional.pb.js` | FASE O1 — operações em plantões por proposta: `plantoes-buscar` (leitura), `preparar-operacao` (tipos `plantao_edicao`/`plantao_exclusao`, escopo esta/futuras) e `confirmar-operacao` (transacional, revalida `updated`)                              | 506 linhas      | zero ocorrências                          | íntegro: termina fechando o `routerAdd` do confirmar com `$apis.requireAuth()` | recebido em staging |
+
+Verificação feita sobre os bytes gravados em staging: grep de `&gt; &lt; &amp; &quot; &#` no diretório `staging/pacote/hooks/` retornou zero ocorrências (agora com 12 hooks); `=>`, `&&` e `<` aparecem literais (ex.: `(e) => {`, `'owner = {:owner} && ativo = true'`, `i < cats.length`, `/// <reference path=...`). Os anexos temporários em `src/assets/` foram removidos após a gravação. Não houve comparação byte a byte com o anexo original, pois o temporário é removido.
+
+### Divergências de numeração interna (não corrigidas; nomes de arquivo como referência)
+
+- `galeno_ia_importacao.pb.js` cita "migração 9045" no comentário do topo (coleção `galeno_propostas`, tipo `plantoes_importacao` — mesma família de série alta: 9009, 9028, 9097) e referencia o hook "galeno_ia_confirmar.js". Um comentário do topo cita "/confirmar-importacao-planta (abaixo? não — galeno_ia_confirmar.js)" — texto interno ambíguo do autor, mantido literal.
+- `galeno_ia_lancamentos.pb.js` traz o marcador de versão inline `v0.0.222-r4` (log de carga: `[galeno-ia-lancamentos] versao O2 (v0.0.222-r4) carregada`) e o repete em comentários internos (NOTA r4 sobre RANGE de data). Não há ordinal de migração.
+- `galeno_ia_operacional.pb.js` cita "migração 9028" no comentário do topo (tipos `plantao_edicao`/`plantao_exclusao` — a mesma numeração citada em `0019_galeno_propostas_tipos_operacionais.js`) e referencia o hook "galeno_ia_confirmar.js". Não há ordinal próprio.
+- Os comentários internos não alteram a ordem nem o destino de instalação: a instalação futura de hooks segue os nomes dos ARQUIVOS, com conteúdo literal.
+
+### Placar após o lote 11
+
+- Migrações em staging: 0004 a 0021 (18 arquivos) de 20 (meta 0003–0022). Faltam reenvio de 0003 e 0022 (fora de staging, com conteúdo literal íntegro e SHA256SUMS).
+- Hooks em staging: 12 de 31 (`beta_invites.pb.js`, `cashflow_pagar.pb.js`, `compromissos_serie.pb.js`, `feedback.pb.js`, `galeno_ia.pb.js`, `galeno_ia_confirmar.pb.js`, `galeno_ia_consultas_financeiras.pb.js`, `galeno_ia_edicao_lancamentos.pb.js`, `galeno_ia_imagem.pb.js`, `galeno_ia_importacao.pb.js`, `galeno_ia_lancamentos.pb.js`, `galeno_ia_operacional.pb.js`). Faltam 19 hooks, incluindo `galeno_ia_cofly_chat.pb.js` (recebido anteriormente, fora de staging).
+- `pocketbase/migrations/` e `pocketbase/hooks/` permanecem intocados; nenhuma migração aplicada, nenhum hook instalado, nada publicado.
+
 ## Arquivos de referência recebidos anteriormente (não estão em staging)
 
 | Arquivo                           | Situação                                                                     |
@@ -193,5 +237,5 @@ Verificação feita sobre os bytes gravados em staging: grep de `&gt; &lt; &amp;
 ## Pendências
 
 - Reenvio pelo usuário de 0003 e 0022 (fora de staging) com conteúdo literal íntegro e SHA256SUMS.
-- Lotes seguintes: 25 dos 31 hooks `.pb.js` ainda não recebidos (6 de 31 em staging após o lote 09).
+- Lotes seguintes: 19 dos 31 hooks `.pb.js` ainda não recebidos (12 de 31 em staging após o lote 11).
 - Nenhuma instalação em `pocketbase/migrations/` ou `pocketbase/hooks/` foi autorizada neste lote.
