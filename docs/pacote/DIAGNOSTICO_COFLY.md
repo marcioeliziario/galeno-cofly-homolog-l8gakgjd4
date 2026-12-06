@@ -132,7 +132,30 @@ Validação: cenários (a) a (f) do roteiro foram verificados por leitura do có
 `$http` (o runtime do laboratório não expõe mock de `$http` para o hook). Teste funcional com a Cofly real não foi
 executado para não gerar chamadas ao provedor.
 
-## Versão 0.0.47 — matriz de diagnóstico T1–T4 (`[cofly-matriz]`) — MECANISMO TEMPORÁRIO
+## Versão 0.0.47 — matriz de diagnóstico T1–T4 (`[cofly-matriz]`) — MECANISMO TEMPORÁRIO — DESATIVADA em 2026-12-06 (commit desta remoção)
+
+**Status: DESATIVADA em 2026-12-06.** O arquivo `pocketbase/hooks/diagnostico_cofly_matriz.pb.js` foi deletado e a rota
+`POST /backend/v1/diagnostico-cofly/matriz` foi removida. Seção mantida como registro histórico (instrução do usuário:
+preservar a matriz e registrar a desativação em vez de apagar as evidências).
+
+### Resultados observados na execução (4 cenários, todos HTTP 200 com conteúdo vazio)
+
+| Cenário | payloadBytes | qtdMensagens | respostaLen | usage   | finish_reason | resultado |
+| ------- | ------------ | ------------ | ----------- | ------- | ------------- | --------- |
+| T1      | 135          | 1            | 0           | ausente | stop          | vazio     |
+| T2      | 168          | 1            | 0           | ausente | stop          | vazio     |
+| T3      | 2786         | 2            | 0           | ausente | stop          | vazio     |
+| T4      | 3151         | 2            | 0           | ausente | stop          | vazio     |
+
+Metadados apenas: nenhum conteúdo de mensagem, dado financeiro, credencial ou identificador de conta foi registrado.
+
+**Conclusão:** a falha ocorre inclusive com o payload mínimo oficial (T1: sem system prompt e sem contexto financeiro).
+Portanto a causa é do lado do provedor Cofly, não de incompatibilidade do payload do Galeno.
+
+**Marcador observado:** a diferença estrutural recorrente segue registrada — respostas vazias vêm sem a chave `usage`;
+sucessos vêm com `usage`.
+
+### Contexto original da versão 0.0.47
 
 **Mecanismo temporário de homologação, a REMOVER antes da reconciliação com o PR #123.** Não faz parte do pacote
 comercial definitivo. Arquivo próprio: `pocketbase/hooks/diagnostico_cofly_matriz.pb.js`. O hook principal
