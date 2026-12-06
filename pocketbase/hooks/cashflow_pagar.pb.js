@@ -1,10 +1,19 @@
-// v0.0.17 — Hook de pagamentos/liquidação de compromissos (transacional).
+// v0.0.18 — Hook de pagamentos/liquidação de compromissos (transacional).
+//
+// v0.0.18 (0.0.56, homologação): CAUSA DO HTTP 400 CONFIRMADA pelo executor §8.4
+// (POST da conta A, dona do item, 06/12/2026 15:32:56 UTC → "could not convert
+// [object Object] to error"). Causa: o callback de runInTransaction RETORNAVA
+// objetos JS (`return { ... }`); em goja o callback é convertido para Go
+// `func(txApp) error` e um retorno objeto não converte para a interface error.
+// Padrão aplicado: variável `result` declarada FORA da transação, atribuída
+// DENTRO do callback, callback TERMINA SEM `return` de objetos; erros sempre
+// instâncias Error reais (BadRequestError). Comportamento externo idêntico
+// (mesma resposta 200/400; atomicidade, idempotência por key, saldo e
+// isolamento por dono preservados).
 //
 // v0.0.17 (0.0.54, homologação): diagnóstico de logs nos ramos de 400 —
 // `compromisso não encontrado` distingue (APENAS em log de servidor, nunca na
-// resposta ao cliente) id inexistente de dono divergente. Motivo: o HTTP 400 de
-// 2026-12-06 14:08:45 UTC (item u4ahcmcfnsg0490) ficou sem causa provável entre
-// "token da conta B" e outra falha; com o log, a próxima ocorrência é provável.
+// resposta ao cliente) id inexistente de dono divergente.
 // Comportamento externo idêntico ao pacote original (v0.0.16): mesma resposta
 // 400 genérica, sem revelar existência de registro de outro dono.
 //
@@ -57,9 +66,9 @@ routerAdd(
       return e.json(400, { success: false, error: 'key de idempotência obrigatória' })
     }
 
-    let result
+    let result = null
     try {
-      result = $app.runInTransaction((txApp) => {
+      $app.runInTransaction((txApp) => {
         // ---- 1. compromisso com dono correto
         let item
         try {
@@ -88,13 +97,13 @@ routerAdd(
           "owner = '" + ownerId + "' && item_id = '" + id + "' && key = '" + key + "'"
         const dups = txApp.findRecordsByFilter('cashflow_payments', dupFilter, '', 1, 0)
         if (dups.length > 0) {
-          const situ = item.getString('situacao')
-          return {
+          result = {
             duplicado: true,
-            situacao: situ,
+            situacao: item.getString('situacao'),
             liquidado: item.getFloat('liquidado'),
             saldo: Math.max(0, item.getFloat('valor') - item.getFloat('liquidado')),
           }
+          return
         }
 
         // ---- 3. tratamento explícito do excedente
@@ -135,7 +144,7 @@ routerAdd(
         }
         txApp.save(item)
 
-        return {
+        result = {
           duplicado: false,
           situacao: item.getString('situacao'),
           liquidado: novoLiquidado,

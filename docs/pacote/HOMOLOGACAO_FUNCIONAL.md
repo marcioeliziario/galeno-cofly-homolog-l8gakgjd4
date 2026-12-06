@@ -331,9 +331,20 @@ Nenhum hook, parser, credencial, modelo, endpoint, dado ou migração foi altera
 - **cashflow_pagar.pb.js instrumentado (v0.0.17) IMPLANTADO** — `list_backend_functions` pós-deploy lista a rota `POST /backend/v1/cashflow/{id}/pagar`. O log de servidor `[cashflow-pagar]` distingue (SÓ em log, nunca na resposta ao cliente): `id-inexistente` (registro não existe) de `dono-divergente` (registro existe mas `owner` ≠ `auth.id`). Resposta ao cliente idêntica ao pacote original: sempre `400 "compromisso não encontrado"`.
 - Migração `0024_cashflow_items_pago_em.js` já aplicada (0.0.53): adicionou `pago_em` (date) a `cashflow_items`, campo que o hook grava na liquidação integral.
 
-### 8.2 Causa do HTTP 400 de 2026-12-06 14:08 UTC — HIPÓTESE, não fato
+### 8.2 Causa do HTTP 400 — CONFIRMADA em 2026-12-06 15:32:56 UTC (rodada 0.0.56)
 
 O item `u4ahcmcfnsg0490` (conta A, valor 100, parcial 40 pendente) retornou 400 ao POST de pagamento. Leitura corrigida pelo usuário: a sequência GET 200 → GET 404 das 14:08 pode corresponder ao teste INTENCIONAL de isolamento entre as contas A e B — portanto **NÃO está comprovado** que o POST pagou com token da conta B. Hipótese de trabalho: `dono-divergente` (token de B sobre item de A → hook responde 400 genérico). **Só a próxima ocorrência no log `[cashflow-pagar]` ou o executor único (§8.4) confirmará a hipótese.** Nada foi escrito pela chamada de 14:08: `cashflow_payments` vazio para o item, `liquidado=0`, `situacao=pendente` (leitura viva).
+
+**CONFIRMAÇÃO (rodada 0.0.56, 2026-12-06 15:32:56 UTC):** o usuário executou o executor §8.4 com a CONTA A
+(dona do item) e obteve o mesmo HTTP 400 — com o erro exato **`could not convert [object Object] to error`**.
+Autenticação, identidade, propriedade e isolamento passaram; o compromisso permaneceu intacto e sem pagamentos.
+**A hipótese `dono-divergente`/token errado está DESCARTADA.** Causa real: o hook `cashflow_pagar.pb.js`
+fazia `return { ... }` (objeto JS) de dentro do callback de `$app.runInTransaction()` — em goja (JSVM), o
+callback vira função Go `func(txApp) error`, e um objeto JS puro não é conversível para a interface `error`,
+produzindo exatamente essa mensagem. Correção aplicada na rodada 0.0.56 (variável de resultado fora da
+transação, callback sem retorno de objetos, erros sempre como `BadRequestError` real); detalhes em
+DIAGNOSTICO_COFLY.md "Rodada 0.0.56". O executor pode ser re-executado — agora esperado: (c) 200, (e) 200,
+(f) 200 `duplicado=true`, (g) 400, (h) 400 com log `dono-divergente`.
 
 ### 8.3 Varredura hooks × schema (31 hooks, concluída nesta rodada)
 
@@ -375,6 +386,7 @@ Cole o bloco abaixo INTEIRO. A função `dono_ou_aborta` confere o dono ANTES de
 
 ```bash
 set -e
+>>>>>>>
 BASE="$PB_HOST/api"
 API="$PB_HOST/backend/v1"
 

@@ -303,6 +303,60 @@ Escopo: homologação Galeno Cofly, sem chamadas à Cofly, sem pagamentos, sem a
   confirmar se `pago_em` deve ficar em `cashflow_items` (como aqui) ou se o hook deve deixar de gravá-lo.
   Esta rodada não altera o hook, então a decisão fica para a reconciliação.
 
+## Rodada 0.0.56 — Causa CONFIRMADA do HTTP 400 da liquidação parcial (2026-12-06)
+
+### Causa confirmada pelo executor §8.4 (erro exato)
+
+O usuário executou o executor financeiro de HOMOLOGACAO_FUNCIONAL.md §8.4: POST autenticado pela **conta A
+(proprietária do compromisso `cashflow_items/u4ahcmcfnsg0490`)** em 06/12/2026 15:32:56 UTC → **HTTP 400** com o
+erro exato **`could not convert [object Object] to error`**. Autenticação, identidade, propriedade e isolamento
+passaram na execução (a conferência de dono do executor abortaria se divergisse); o compromisso permaneceu intacto
+e sem pagamentos (`cashflow_payments` vazio — nada a limpar). **A hipótese de dono-divergente/token errado das
+rodadas anteriores está descartada.**
+
+### Ponto exato no código
+
+`pocketbase/hooks/cashflow_pagar.pb.js` — dentro do callback de `$app.runInTransaction((txApp) => { ... })`, o
+ramo de liquidação parcial fechava com `return { duplicado: false, situacao: 'parcial', liquidado: valorPago }`
+(o ramo de idempotência retornava o objeto equivalente com `duplicado: true`). Em goja (JSVM), o callback é
+convertido para uma função Go `func(txApp) error`: um `return` de objeto JS puro não é conversível para a
+interface `error`, e o runtime produz exatamente `could not convert [object Object] to error` — lançado dentro da
+transação, derrubando a operação como 400 genérico. **Este é o ponto que produz a mensagem vista pelo usuário.**
+
+### Correção aplicada (padrão determinado pelo usuário)
+
+- Variável de resultado declarada FORA da transação (`let resultado = null`); o callback atribui a ela
+  (`resultado = { ... }`) e **termina sem `return` de objeto** (`return;` vazio apenas no ramo de idempotência).
+- Erros dentro da transação continuam sendo `BadRequestError` real do PocketBase (nunca objeto JS puro) —
+  a mensagem "compromisso não encontrado" e o isolamento por `owner !== auth.id → 400` permanecem byte a byte.
+- Preservado integralmente: atomicidade (`runInTransaction`), idempotência por `key` em `cashflow_payments`,
+  validação de saldo/excedente, isolamento por proprietário, gravação de `pago_em` na liquidação integral
+  (migração 0024). Nenhuma migração necessária; nenhuma rota renomeada.
+
+### Varredura dos demais hooks transacionais
+
+Os 26 call sites de `runInTransaction` em `pocketbase/hooks/` foram varridos por padrões de retorno
+(`return {`, `return [`, `return template`, `return identificador`). Resultado: **nenhum outro hook** retorna
+objeto de dentro do callback transacional (os `return {...}` de `importacoes.pb.js` são de funções internas
+JS→JS, chamadas normais dentro do callback de rota — conversão inofensiva, sem envolver a fronteira Go).
+Apenas `cashflow_pagar.pb.js` tinha o defeito.
+
+### Verificação
+
+- `run_qa` aprovado (lint, typecheck, build); `deploy_backend` efetuado; `list_backend_functions` pós-deploy
+  confirma a rota `POST /backend/v1/cashflow/{id}/pagar` ativa.
+- **Teste funcional do POST não executado pelo agente** (sem POST no ambiente): a confirmação final é a
+  re-execução do executor §8.4 pelo usuário — agora esperado 200 na parcial (c), 200 na integral (e),
+  200 `duplicado=true` na idempotência (f), 400 de excedente (g) e 400 de isolamento (h) com log
+  `[cashflow-pagar] 400 dono-divergente`.
+
+### Reconciliação com o PR #123
+
+O hook corrigido diverge do pacote original (que fazia `return { ... }` dentro do callback transacional —
+defeito que só se manifesta no runtime JSVM do Skip Cloud). Ao reconciliar, incorporar este padrão
+(variável de resultado externa ao callback) ao PR, com registro no histórico de que a versão do pacote
+quebra a liquidação parcial na JSVM.
+
 ## Rodada 0.0.55 — financeiro: instrumentação implantada, varredura hooks × schema e executor único (2026-12-06)
 
 ### 1. Instrumentação do `cashflow_pagar` IMPLANTADA
@@ -334,4 +388,4 @@ idempotência, excedente, isolamento B, consistência final. Cada passo marca o 
 
 12 registros sintéticos e registros de QA anteriores preservados; contas A/B e os dois crons originais intocados;
 nenhum teste aprovado repetido; Cofly não chamada e nenhum arquivo de chat alterado (investigação delegada ao
-Claude Code); sem produção, sem GitHub, sem credenciais em documentos ou logs, sem cobranças.>>>>>>>
+Claude Code); sem produção, sem GitHub, sem credenciais em documentos ou logs, sem cobranças.
