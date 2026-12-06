@@ -105,6 +105,28 @@ Verificação feita sobre os bytes gravados em staging (grep de entidades HTML n
 - Migrações em staging: 0004 a 0018 (15 arquivos) de 20 (meta 0003–0022).
 - Faltam: 0019, 0020 e 0021 (ainda não recebidas); reenvio de 0003 e 0022 (fora de staging, conteúdo literal íntegro e SHA256SUMS); e os 31 hooks `.pb.js` (0 de 31 recebidos).
 
+## Lote 07/17
+
+| Arquivo (staging)                                                       | Migração (conteúdo)                                                                                                 | Linhas gravadas | Escape HTML (`&gt; &lt; &amp; &quot; &#`) | Truncamento                                                                                              | Situação            |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------- |
+| `staging/pacote/migracoes/0019_galeno_propostas_tipos_operacionais.js`  | "migração 9028" (acrescenta `plantao_edicao` e `plantao_exclusao` ao select `tipo` de `galeno_propostas`)           | 33 linhas       | zero ocorrências                          | íntegro: `migrate(` fecha com `)` após a down que filtra `plantao_edicao` e `plantao_exclusao` do `tipo` | recebido em staging |
+| `staging/pacote/migracoes/0020_galeno_ia_edicao_lancamentos.js`         | sem ordinal no comentário ("Fase B"; acrescenta `lancamento_edicao` ao select `tipo` de `galeno_propostas`)         | 22 linhas       | zero ocorrências                          | íntegro: termina fechando o `migrate()` com a down que filtra `lancamento_edicao` do `tipo`              | recebido em staging |
+| `staging/pacote/migracoes/0021_galeno_cofly_tipo_lancamento_criacao.js` | sem ordinal no comentário (Cofly exclusiva; acrescenta `lancamento_criacao` ao select `tipo` de `galeno_propostas`) | 23 linhas       | zero ocorrências                          | íntegro: termina fechando o `migrate()` com rollback no-op `(_app) => {}` comentado como conservador     | recebido em staging |
+
+Verificação feita sobre os bytes gravados em staging (grep de entidades HTML no diretório: zero ocorrências; `=>`, `&&` e `<` aparecem literais). Os anexos temporários em `src/assets/` foram removidos após a gravação; não houve comparação byte a byte com o anexo original.
+
+### Divergências de numeração interna (não corrigidas; instalação pelos nomes de arquivo)
+
+- `0019_galeno_propostas_tipos_operacionais.js` se identifica como "migração 9028" no comentário do topo (`Galeno IA — migração 9028`), mesma família de numeração de série alta usada em `0018_galeno_propostas.js` ("migração 9009"). O arquivo é 0019.
+- `0020_galeno_ia_edicao_lancamentos.js` não traz ordinal no comentário (apenas "Fase B"); cita "9028/9035" nos comentários internos. O arquivo é 0020.
+- `0021_galeno_cofly_tipo_lancamento_criacao.js` não traz ordinal no comentário; cita "9035" nos comentários internos. O arquivo é 0021.
+- Os comentários internos não alteram a ordem de instalação: a instalação futura segue os nomes e ordinais dos ARQUIVOS, com conteúdo literal.
+
+### Placar após o lote 07
+
+- Migrações em staging: 0004 a 0021 (18 arquivos) de 20 (meta 0003–0022).
+- Faltam: reenvio de 0003 e 0022 (fora de staging, conteúdo literal íntegro e SHA256SUMS); e os 31 hooks `.pb.js` (0 de 31 recebidos).
+
 ## Arquivos de referência recebidos anteriormente (não estão em staging)
 
 | Arquivo                           | Situação                                                                     |
@@ -120,6 +142,6 @@ Verificação feita sobre os bytes gravados em staging (grep de entidades HTML n
 
 ## Pendências
 
-- Lotes seguintes (migrações 0016–0021 e os 31 hooks `.pb.js`) ainda não recebidos.
-- Reenvio pelo usuário de 0003 e 0022 (fora de staging) com conteúdo literal.
+- Reenvio pelo usuário de 0003 e 0022 (fora de staging) com conteúdo literal íntegro e SHA256SUMS.
+- Lotes seguintes: os 31 hooks `.pb.js` ainda não recebidos (0 de 31).
 - Nenhuma instalação em `pocketbase/migrations/` ou `pocketbase/hooks/` foi autorizada neste lote.
