@@ -441,11 +441,57 @@ Verificação feita sobre os bytes gravados em staging: grep de `&gt; &lt; &amp;
 - Falta 1 arquivo: `recurrences_generate.pb.js` — NUNCA recebido em nenhum lote (08–17) nem no reenvio.
 - `pocketbase/migrations/` e `pocketbase/hooks/` permanecem intocados; nenhuma migração aplicada, nenhum hook instalado, nada publicado.
 
-## Pendências (atualizadas após o REENVIO pós-lote 17)
+## RECEBIMENTO FINAL — `recurrences_generate.pb.js` (primeiro recebimento)
 
-- RESOLVIDO no reenvio desta rodada: `0003_create_core_collections.js`, `0022_schema_homologacao.js` e `galeno_ia_cofly_chat.pb.js` agora estão em staging (ver seção "REENVIO pós-lote 17").
-- PENDENTE: PRIMEIRO recebimento de `recurrences_generate.pb.js` — NUNCA recebido em nenhum lote (08–17) nem no reenvio; é o único arquivo que falta para 51/51.
+O ÚLTIMO arquivo do pacote, `recurrences_generate.pb.js`, foi recebido pela PRIMEIRA VEZ como
+anexo EMBUTIDO da mensagem atual (SEM URL de armazenamento — mesmo caso dos lotes 15–17):
+salvo via `save_uploaded_assets` em `src/assets/` e copiado LITERALMENTE para
+`staging/pacote/hooks/recurrences_generate.pb.js` com o nome original do pacote
+(sufixo aleatório e extensão `.txt` removidos). Zero reconstrução, zero correção de código.
+Nada foi instalado em `pocketbase/hooks/`.
+
+| Arquivo (staging)                                 | Conteúdo                                                                                                                                                                                                                                                                                                              | Linhas gravadas | Escape HTML (`&gt; &lt; &amp; &quot; &#`) | Truncamento                                                                                                               | Situação                     |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `staging/pacote/hooks/recurrences_generate.pb.js` | Cron diário `recurrences-generate` (v0.0.11, lógica inline): `cronAdd('recurrences-generate', '10 0 * * *', ...)` gera plantões dos próximos 60 dias para TODAS as recorrências ativas, com exceções (`shift_exceptions`, modos `occurrence`/`from_date`) e idempotência (owner + recurrence_id + data + hora_inicio) | 117 linhas      | zero ocorrências                          | íntegro: termina fechando o callback do `cronAdd` com o `catch` do `console.log('Cron recurrences-generate error:', err)` | recebido em staging (1ª vez) |
+
+Verificação feita sobre os bytes gravados em staging: grep de `&gt; &lt; &amp; &quot; &#` sobre
+o diretório `staging/pacote/hooks/` retornou zero ocorrências; `=>`, `&&`, `<` e `>` aparecem
+literais (ex.: `() => {`, `fimDate && fimDate < now`, `existing.length > 0`, `data <= '${dateStr}'`,
+`i <= 60`). O callback do cron fecha coerentemente (bloco `try` com `catch` final do erro).
+O anexo temporário em `src/assets/` foi removido após a gravação. Não houve comparação byte a
+byte com o anexo original, pois o temporário é removido.
+
+### Distinção dos hooks "parecidos" já em staging (não duplicado)
+
+- `recurrences_generate.pb.js` (NOVO): cron diário `cronAdd('recurrences-generate', '10 0 * * *')`
+  — processa TODAS as recorrências ativas (`ativo = true`), sem rota HTTP e sem autenticação.
+- `recurrences_generate_manual.pb.js` (lote 14): rota `routerAdd('POST', '/backend/v1/recurrences/{id}/generate')`
+  — uma recorrência específica por chamada, com auth (`e.auth`), mesma lógica v0.0.11.
+- `recurrences_generate_ciclo.pb.js` (lote 13): rota `routerAdd('POST', '/backend/v1/recurrences/{id}/generate-ciclo')`
+  — ciclo mensal de 4 semanas (v0.0.43; regra v0.0.123), sequência S1→S2→S3→S4.
+- Conclusão: os três arquivos são DISTINTOS — o novo é o único com `cronAdd`, e o grep confirma
+  que a string `'recurrences-generate'` agora existe apenas no arquivo novo.
+
+Método de recebimento: anexo EMBUTIDO na mensagem, sem URL de armazenamento — `save_uploaded_assets`
+salvou normalmente (cópia literal, sem reconstrução a partir do texto do chat), como já provado
+nos lotes 15, 16 e 17.
+
+Divergência de numeração interna (não corrigida): `recurrences_generate.pb.js` cita "v0.0.11" no
+comentário do topo e nos comentários internos (mesma versão citada por `recurrences_generate_manual.pb.js`
+e `shift_gestao.pb.js`). Não há ordinal de migração. A instalação futura segue o nome do ARQUIVO.
+
+### Placar após o recebimento final
+
+- Migrações em staging: **20 de 20** (0003 a 0022, ordinais consecutivos, sem lacunas).
+- Hooks em staging: **31 de 31** (os 30 anteriores + `recurrences_generate.pb.js`).
+- Total em staging: **51 de 51 arquivos** do pacote. **Recebimento COMPLETO.**
+
+## Pendências (atualizadas após o RECEBIMENTO FINAL)
+
+- RESOLVIDO no reenvio pós-lote 17: `0003_create_core_collections.js`, `0022_schema_homologacao.js` e `galeno_ia_cofly_chat.pb.js` em staging.
+- RESOLVIDO nesta rodada: `recurrences_generate.pb.js` recebido pela primeira vez e em staging — pacote 51/51.
 - Nenhuma instalação em `pocketbase/migrations/` ou `pocketbase/hooks/` foi autorizada em nenhum lote.
+- Próximo passo: conferência definitiva (ver `docs/pacote/CONFERENCIA_FINAL.md`) e AUTORIZAÇÃO EXPLÍCITA do usuário para instalar.
 
 ## CONFERÊNCIA FINAL (pré-instalação)
 
