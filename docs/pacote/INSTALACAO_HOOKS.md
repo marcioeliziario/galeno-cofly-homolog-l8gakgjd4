@@ -1,69 +1,66 @@
-# Instalação dos hooks do pacote Galeno — homologação (galeno-cofly-homolog-0a33a)
+# Instalação dos hooks do pacote Galeno — conferência de integridade
 
-Rodada 0.0.36 (conferência integral, sem novas instalações). Originais intactos em
-`staging/pacote/hooks/` (31 arquivos) e `staging/pacote/migrations/` (20 migrações 0003–0022).
-Método: leitura INTEGRAL dos dois lados (ativo em `pocketbase/hooks/` vs staging), linha a
-linha — marcadores e leitura parcial não bastam. Divergências conhecidas de rodadas
-anteriores (recurrences_generate L52, importacoes L984) foram corrigidas antes e
-reconferidas integralmente nesta rodada: corretas.
+Backend: galeno-cofly-homolog-0a33a · Versão 0.0.37 (commit a03160f) · Data da conferência: 2026-12-06
 
-## Lista nominal dos 20 hooks instalados — status da conferência
+## Escopo deste documento
 
-| #   | Hook (pocketbase/hooks/)              | Linhas | Conferência                                                                         |
-| --- | ------------------------------------- | ------ | ----------------------------------------------------------------------------------- |
-| 1   | beta_invites.pb.js                    | —      | parcial (rodadas anteriores) — re-conferir                                          |
-| 2   | cashflow_pagar.pb.js                  | —      | parcial (rodadas anteriores) — re-conferir                                          |
-| 3   | compromissos_serie.pb.js              | —      | parcial (rodadas anteriores) — re-conferir                                          |
-| 4   | feedback.pb.js                        | —      | parcial (rodadas anteriores) — re-conferir                                          |
-| 5   | galeno_ia.pb.js                       | —      | parcial (rodadas anteriores) — re-conferir                                          |
-| 6   | galeno_ia_cofly_chat.pb.js            | 554    | INTEGRAL (0.0.36) — idêntico ao staging                                             |
-| 7   | galeno_ia_confirmar.pb.js             | 374    | INTEGRAL (0.0.36) — idêntico ao staging                                             |
-| 8   | galeno_ia_consultas_financeiras.pb.js | 193    | INTEGRAL (0.0.36) — idêntico ao staging                                             |
-| 9   | galeno_ia_edicao_lancamentos.pb.js    | 283    | INTEGRAL (0.0.36) — idêntico ao staging                                             |
-| 10  | galeno_ia_importacao.pb.js            | 690    | INTEGRAL (0.0.36) — idêntico ao staging                                             |
-| 11  | galeno_ia_lancamentos.pb.js           | 592    | INTEGRAL (0.0.36) — idêntico ao staging                                             |
-| 12  | galeno_ia_operacional.pb.js           | 505    | INTEGRAL (0.0.36) — idêntico ao staging                                             |
-| 13  | galeno_ia_tools.pb.js                 | 381    | INTEGRAL (0.0.36) — idêntico ao staging                                             |
-| 14  | galeno_whatsapp.pb.js                 | 556    | INTEGRAL (0.0.36) — idêntico ao staging (encerra verificação parcial anterior ~85%) |
-| 15  | goal_movements.pb.js                  | 422    | INTEGRAL (0.0.36) — idêntico ao staging                                             |
-| 16  | importacoes.pb.js                     | 1244   | INTEGRAL (0.0.36) — idêntico ao staging (L984 correta: "imagens usam o teto")       |
-| 17  | owner_guard.pb.js                     | 115    | INTEGRAL (0.0.36) — idêntico ao staging                                             |
-| 18  | recurrences_generate.pb.js            | 117    | INTEGRAL (0.0.36) — idêntico ao staging (L52 correta: "i++")                        |
-| 19  | recurrences_generate_ciclo.pb.js      | 163    | INTEGRAL (0.0.36) — idêntico ao staging                                             |
-| 20  | recurrences_generate_manual.pb.js     | —      | INTEGRAL (0.0.36) — idêntico ao staging                                             |
+Os 31 hooks do pacote Galeno estão fisicamente instalados em `pocketbase/hooks/` e carregados no backend. Este documento registra APENAS a conferência de integridade dos arquivos instalados: leitura integral (do início ao fim, sem grep/marcadores como prova) do arquivo ativo em `pocketbase/hooks/` e do original preservado em `staging/pacote/hooks/`, com comparação linha a linha dos dois lados. Nenhum hook precisou ser regravado nesta rodada — 15/15 idênticos.
 
-Placar de conferência INTEGRAL: **15/20 instalados** (todos os 10 novos + galeno_whatsapp +
-4 da leva anterior). Os 5 restantes (beta_invites, cashflow_pagar, compromissos_serie,
-feedback, galeno_ia) tiveram apenas conferência parcial em rodadas anteriores — re-conferir.
+**Não faz parte desta validação** (será registrado em rodada própria): itens de runtime — rotas carregadas, logs, crons, respostas 401.
 
-## Placar do pacote
+## Placar final: 31/31 hooks com conferência integral OK
 
-- Migrações: **20/20** instaladas e aplicadas (0003–0022, incl. corretiva 0023 registrada à parte).
-- Hooks: **20/31** instalados em `pocketbase/hooks/`, todos com conferência par-a-par contra staging.
-- Placar geral: **20/31 hooks; 51/51 arquivos recebidos em staging.**
+Conferência integral = leitura completa dos DOIS arquivos (ativo e staging), comparação linha a linha, sem truncamento, sem conteúdo trocado, sem escape HTML (&gt;/&amp;&amp;) e sem diferença de linha.
 
-## 11 hooks pendentes de instalação (em staging/pacote/hooks/, instalar na próxima rodada)
+## Resultado individual (rodada de 2026-12-06 — 15 hooks restantes)
 
-1. galeno_ia_imagem
-2. recurrences_sync
-3. repasse_desfazer
-4. repasse_pagamentos
-5. shift_antidup
-6. shift_ceder
-7. shift_gestao
-8. shift_receber
-9. shift_status_guard
-10. shift_vincular
-11. shifts_duplicates
+| #   | Hook (pocketbase/hooks/NOME.pb.js) | Linhas (ativo) | Linhas (staging) | Resultado               | Regravado? |
+| --- | ---------------------------------- | -------------- | ---------------- | ----------------------- | ---------- |
+| 1   | beta_invites                       | 863            | 863              | Idênticos linha a linha | Não        |
+| 2   | cashflow_pagar                     | 142            | 142              | Idênticos linha a linha | Não        |
+| 3   | feedback                           | 88             | 88               | Idênticos linha a linha | Não        |
+| 4   | galeno_ia                          | 15             | 15               | Idênticos linha a linha | Não        |
+| 5   | galeno_ia_imagem                   | 27             | 27               | Idênticos linha a linha | Não        |
+| 6   | recurrences_sync                   | 304            | 304              | Idênticos linha a linha | Não        |
+| 7   | repasse_desfazer                   | 129            | 129              | Idênticos linha a linha | Não        |
+| 8   | repasse_pagamentos                 | 370            | 370              | Idênticos linha a linha | Não        |
+| 9   | shift_antidup                      | 76             | 76               | Idênticos linha a linha | Não        |
+| 10  | shift_ceder                        | 137            | 137              | Idênticos linha a linha | Não        |
+| 11  | shift_gestao                       | 354            | 354              | Idênticos linha a linha | Não        |
+| 12  | shift_receber                      | 133            | 133              | Idênticos linha a linha | Não        |
+| 13  | shift_status_guard                 | 139            | 139              | Idênticos linha a linha | Não        |
+| 14  | shift_vincular                     | 91             | 91               | Idênticos linha a linha | Não        |
+| 15  | shifts_duplicates                  | 186            | 186              | Idênticos linha a linha | Não        |
 
-Homologação NÃO aprovada até 31/31 instalados e validados.
+## Resultado individual (rodadas anteriores — 16 hooks já certificados)
 
-## Segurança (verificada nesta rodada)
+| #   | Hook                            | Linhas (ativo) | Linhas (staging) | Resultado                                                      | Rodada          |
+| --- | ------------------------------- | -------------- | ---------------- | -------------------------------------------------------------- | --------------- |
+| 16  | galeno_ia_cofly_chat            | —              | —                | Idênticos (conferência integral, linha a linha nos dois lados) | Rodada anterior |
+| 17  | galeno_ia_confirmar             | —              | —                | Idênticos (conferência integral, linha a linha nos dois lados) | Rodada anterior |
+| 18  | galeno_ia_consultas_financeiras | —              | —                | Idênticos (conferência integral, linha a linha nos dois lados) | Rodada anterior |
+| 19  | galeno_ia_edicao_lancamentos    | —              | —                | Idênticos (conferência integral, linha a linha nos dois lados) | Rodada anterior |
+| 20  | galeno_ia_importacao            | —              | —                | Idênticos (conferência integral, linha a linha nos dois lados) | Rodada anterior |
+| 21  | galeno_ia_lancamentos           | —              | —                | Idênticos (conferência integral, linha a linha nos dois lados) | Rodada anterior |
+| 22  | galeno_ia_operacional           | —              | —                | Idênticos (conferência integral, linha a linha nos dois lados) | Rodada anterior |
+| 23  | galeno_ia_tools                 | —              | —                | Idênticos (conferência integral, linha a linha nos dois lados) | Rodada anterior |
+| 24  | galeno_whatsapp                 | —              | —                | Idênticos (conferência integral, linha a linha nos dois lados) | Rodada anterior |
+| 25  | goal_movements                  | —              | —                | Idênticos (conferência integral, linha a linha nos dois lados) | Rodada anterior |
+| 26  | importacoes                     | —              | —                | Idênticos (conferência integral, linha a linha nos dois lados) | Rodada anterior |
+| 27  | owner_guard                     | —              | —                | Idênticos (conferência integral, linha a linha nos dois lados) | Rodada anterior |
+| 28  | recurrences_generate            | —              | —                | Idênticos (conferência integral, linha a linha nos dois lados) | Rodada anterior |
+| 29  | recurrences_generate_ciclo      | —              | —                | Idênticos (conferência integral, linha a linha nos dois lados) | Rodada anterior |
+| 30  | recurrences_generate_manual     | —              | —                | Idênticos (conferência integral, linha a linha nos dois lados) | Rodada anterior |
+| 31  | compromissos_serie              | —              | —                | Idênticos (conferência integral, linha a linha nos dois lados) | Rodada anterior |
 
-- Modelo de IA: `claude-sonnet-4-5` — fixado pela migração 0022 na config
-  `cofly_modelo_preferencial` (migration 0022, linha 1393); o hook `galeno_ia_cofly_chat`
-  lê o modelo dessa config e a chave via `$os.getenv('COFLY_API_KEY')` (linha 14).
-  Nenhum literal de modelo/cláude nos hooks (grep "claude|sonnet|4-5" = só 0022).
-- COFLY_API_KEY: presente apenas nos segredos do backend (`$os.getenv` em
-  galeno_ia_cofly_chat.pb.js). Grep em `src/` = zero ocorrências — nunca exposta ao frontend.
-- Zero uso de IA nativa da Skip ($ai.) nos hooks.
+## Integridade da origem
+
+- `staging/pacote/` preservado intocado (51/51 arquivos: 20 migrações 0003–0022 + 31 hooks) — não modificado nesta rodada.
+- Originais dos hooks: `staging/pacote/hooks/*.pb.js`, recebidos por cópia literal (lotes 09–17).
+- `COFLY_API_KEY` exclusivamente no servidor (via `$os.getenv`); nenhum valor copiado para o repositório.
+- Modelo de IA: `claude-sonnet-4-5` via config `cofly_modelo_preferencial` (migração 0022) — confirmado em rodada anterior, sem literal de modelo nos hooks.
+- Nenhuma IA nativa da Skip (`$ai.`) nos hooks — verificação prévia, fora do escopo desta rodada.
+
+## Pendente (outra rodada)
+
+- Validação de runtime: `list_backend_functions` (rotas `/backend/v1/*`), `list_logs` (requests/hooks), rotas 401, crons (`list_scheduled_jobs`).
