@@ -272,3 +272,33 @@ Investigação encerrada em 2026-12-06, com base nas evidências efetivamente ob
   único para conteúdo vazio (versão 0.0.45), que mitiga o sintoma quando a segunda chamada responde válida.
 - O hook principal e seu mecanismo de retry NÃO foram alterados neste encerramento. Nenhum endpoint, modelo,
   credencial, parser, migração ou registro foi modificado; nenhuma chamada à Cofly foi feita nesta rodada.
+
+## Divergência `pago_em` em `cashflow_items` — migração 0024 (2026-12-06)
+
+Escopo: homologação Galeno Cofly, sem chamadas à Cofly, sem pagamentos, sem alteração de hooks.
+
+- **Divergência constatada:** `staging/pacote/hooks/cashflow_pagar.pb.js` grava `item.set('pago_em', ...)` no
+  ramo de liquidação TOTAL (linha 117). O schema instalado de `cashflow_items` não tinha `pago_em`.
+- **Origem no pacote:** o pacote não cria `pago_em` em `cashflow_items`. Ele só aparece em `shifts` (0004 e 0022) e em `mp_pedidos_teste` (0022). Os hooks que leem `pago_em` são os de plantão (`shift_*`,
+  `galeno_ia_operacional`, `galeno_ia_importacao`, `shifts_duplicates`). Portanto o pacote espera o campo em
+  `cashflow_items` por causa do hook `cashflow_pagar`, sem migração própria que o crie.
+- **Correção aplicada:** migração nova `pocketbase/migrations/0024_cashflow_items_pago_em.js` (ordinal livre,
+  nenhuma migração existente renumerada ou editada). Adiciona `pago_em` (date, opcional, vazio) a
+  `cashflow_items` e só cria o campo se ainda não existir. O rollback remove apenas esse campo.
+- **Hook:** `cashflow_pagar.pb.js` não foi alterado. A divergência é do schema instalado, não do hook.
+- **Efeito esperado:** com o campo criado, o pagamento INTEGRAL passa a gravar `pago_em` sem depender de
+  campo inexistente. Isto ainda não foi exercitado por chamada de pagamento: a execução exigiria pagamento real,
+  que não foi feito nesta rodada.
+- **Vínculo com a falha da liquidação PARCIAL:** o ramo de liquidação parcial (`situacao = 'parcial'`) não
+  executa a linha `item.set('pago_em', ...)`. A divergência, portanto, **não causa** o HTTP 400 da parcial. O
+  caminho da parcial em `cashflow_pagar.pb.js` só grava `liquidado`, `situacao`, `liquidado_em` e `status`, todos
+  existentes no schema. A causa atribuída à parcial segue sendo o isolamento de dono (conta B acessando
+  compromisso da conta A → 404 → "compromisso não encontrado"), já registrado em rodada anterior.
+- **Confirmação final pendente:** repetir a parcial com a conta A (dona do item `u4ahcmcfnsg0490`) para
+  confirmar que o 400 some. Não executado: exige chamada de pagamento autorizada.
+- **Verificação de dados (db_query, somente leitura, após apply_migrations):** `cashflow_items` mantém 1 registro
+  (`u4ahcmcfnsg0490`, pendente, sintético de QA, valor e `liquidado` inalterados); `cashflow_payments` = 0 registros;
+  `shifts` = 3 registros; `users` = 2 registros (contas sintéticas A e B). Nenhum registro foi removido ou alterado.
+- **Reconciliação:** a divergência é entre o pacote e o schema instalado. Ao reconciliar com os PRs #119/#123,
+  confirmar se `pago_em` deve ficar em `cashflow_items` (como aqui) ou se o hook deve deixar de gravá-lo.
+  Esta rodada não altera o hook, então a decisão fica para a reconciliação.

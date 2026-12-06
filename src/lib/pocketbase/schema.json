@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T14:35:43.393Z",
+  "generatedAt": "2026-12-06T14:43:03.614Z",
   "collections": [
     {
       "name": "users",
@@ -1173,6 +1173,12 @@
           "required": false,
           "system": false,
           "selectValues": ["fixa", "variavel"]
+        },
+        {
+          "name": "pago_em",
+          "type": "date",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
