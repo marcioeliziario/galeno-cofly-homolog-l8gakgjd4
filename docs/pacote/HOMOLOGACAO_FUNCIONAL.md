@@ -321,3 +321,139 @@ Concluídos dois módulos independentes de homologação, com relatórios do exe
 ### 7.4 Notas desta rodada
 
 Nenhum hook, parser, credencial, modelo, endpoint, dado ou migração foi alterado nesta rodada; a rota `/` do frontend é o template padrão, sem telas criadas; sem IA nativa da Skip; sem publicação; sem GitHub; produção não acessada.
+
+---
+
+## 8. Módulo financeiro — rodada 0.0.55 (causa do 400, varredura hooks × schema e EXECUTOR ÚNICO)
+
+### 8.1 Status do deploy e da instrumentação
+
+- **cashflow_pagar.pb.js instrumentado (v0.0.17) IMPLANTADO** — `list_backend_functions` pós-deploy lista a rota `POST /backend/v1/cashflow/{id}/pagar`. O log de servidor `[cashflow-pagar]` distingue (SÓ em log, nunca na resposta ao cliente): `id-inexistente` (registro não existe) de `dono-divergente` (registro existe mas `owner` ≠ `auth.id`). Resposta ao cliente idêntica ao pacote original: sempre `400 "compromisso não encontrado"`.
+- Migração `0024_cashflow_items_pago_em.js` já aplicada (0.0.53): adicionou `pago_em` (date) a `cashflow_items`, campo que o hook grava na liquidação integral.
+
+### 8.2 Causa do HTTP 400 de 2026-12-06 14:08 UTC — HIPÓTESE, não fato
+
+O item `u4ahcmcfnsg0490` (conta A, valor 100, parcial 40 pendente) retornou 400 ao POST de pagamento. Leitura corrigida pelo usuário: a sequência GET 200 → GET 404 das 14:08 pode corresponder ao teste INTENCIONAL de isolamento entre as contas A e B — portanto **NÃO está comprovado** que o POST pagou com token da conta B. Hipótese de trabalho: `dono-divergente` (token de B sobre item de A → hook responde 400 genérico). **Só a próxima ocorrência no log `[cashflow-pagar]` ou o executor único (§8.4) confirmará a hipótese.** Nada foi escrito pela chamada de 14:08: `cashflow_payments` vazio para o item, `liquidado=0`, `situacao=pendente` (leitura viva).
+
+### 8.3 Varredura hooks × schema (31 hooks, concluída nesta rodada)
+
+Método: leitura dos 31 hooks em `pocketbase/hooks/`, extração de cada campo lido (`getString/getFloat/getBool`) e gravado (`set`), comparação com o schema vivo (`db_describe_object`/`db_show_schema`). Consolidado:
+
+| Hook (grupo)                                       | Coleções                                                              | Campos usados                                                                                                                                                                                                                                                 | Divergências                            | Correção                                                    |
+| -------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------- |
+| cashflow_pagar                                     | cashflow_items (lê/grava), cashflow_payments (cria)                   | owner, situacao, cancelado, valor, liquidado, liquidado_em, status, pago_em; payments: owner, item_id, valor, data, obs, key                                                                                                                                  | `pago_em` não existia em cashflow_items | **Já corrigida** — migração 0024 (0.0.53). Nenhuma restante |
+| recurrences_generate / \_ciclo / \_manual / \_sync | recurrences, shifts, shift_exceptions                                 | owner, place_id, category_id, inicio, fim, dias_semana, intervalo, hora_inicio, hora_fim, horas, valor, ativo, tipo, data, status, obs, recurrence_id, modo, motivo                                                                                           | nenhuma                                 | —                                                           |
+| compromissos_serie (rota + cron)                   | compromissos, compromissos_serie                                      | owner, titulo, data, hora, tipo, inicio, fim, dias_semana, ativo                                                                                                                                                                                              | nenhuma                                 | —                                                           |
+| repasse_desfazer                                   | repasses, shifts, repasse_pagamentos                                  | owner, status, cancelado_em, shift_id, shift_status_anterior, cedido_para, valor_repasse, entry_id; payments: repasse_id, estornado                                                                                                                           | nenhuma                                 | —                                                           |
+| repasse_pagamentos                                 | repasses, repasse_pagamentos                                          | owner, shift_id, status, repasse_id, valor, data, obs, estornado                                                                                                                                                                                              | nenhuma                                 | —                                                           |
+| shift_ceder                                        | shifts, repasses, substitutos                                         | owner, entry_id, pago_em, status, cedido_para, valor_repasse, substituto_id, cedido_para_nome, modalidade, valor_combinado, obs, shift_status_anterior                                                                                                        | nenhuma                                 | —                                                           |
+| shift_receber                                      | shifts, entries, goals, places                                        | owner, status, pago_em, entry_id, goal_id, destino_reserva, valor, horas, place_id, category_id, data, tipo, descricao, recorrente, plantao_horas, local, obs, apelido, nome                                                                                  | nenhuma                                 | —                                                           |
+| shift_gestao                                       | shifts, entries, goals, goal_movements, recurrences, shift_exceptions | owner, status, entry_id, goal_id, recurrence_id, data, hora_inicio, hora_fim, horas, valor, obs, place_id, category_id, pago_em, destino_reservado; movements: shift_id, tipo, natureza, valor, goal_id; exceptions: owner, recurrence_id, data, modo, motivo | nenhuma                                 | —                                                           |
+| shift_status_guard                                 | shifts (onRecordUpdate)                                               | status, entry_id, pago_em; repasses: shift_id, status                                                                                                                                                                                                         | nenhuma                                 | —                                                           |
+| shift_vincular                                     | shifts, goals                                                         | owner, goal_id, destino_reserva, destino_reservado, valor, nome                                                                                                                                                                                               | nenhuma                                 | —                                                           |
+| goal_movements                                     | goals, goal_movements, shifts, entries                                | owner, goal_id, tipo, origem, valor, data, motivo, obs, natureza, shift_id, entry_id, valor_reservado_inicial, valor_alvo, valor_atual, concluida, concluida_em, status, destino_reservado, destino_reserva                                                   | nenhuma                                 | —                                                           |
+| shift_antidup / shifts_duplicates                  | shifts, entries                                                       | owner, data, hora_inicio, place_id, status, entry_id, recurrence_id, hora_fim, horas, valor, category_id, pago_em, cedido_para, obs, created                                                                                                                  | nenhuma                                 | —                                                           |
+| owner_guard                                        | todas as coleções owner-scoped                                        | owner (regra geral)                                                                                                                                                                                                                                           | nenhuma                                 | —                                                           |
+| importacoes / feedback / galeno_ia\* (7 hooks)     | importacoes, feedback, galeno_propostas, shifts, entries, app_config  | campos conferidos contra schema vivo; nenhuma referência a campo inexistente                                                                                                                                                                                  | nenhuma                                 | —                                                           |
+
+**Conclusão: 31/31 hooks compatíveis com o schema vivo.** A única divergência já encontrada no módulo financeiro (`pago_em` em `cashflow_items`) foi corrigida pela 0024. Nenhuma migração nova (0025+) foi necessária nesta rodada.
+
+### 8.4 EXECUTOR ÚNICO de continuação financeira (NÃO EXECUTADO — só preparado)
+
+Rodar NO TERMINAL DO USUÁRIO, em UMA passagem. Requisitos: `curl` e as variáveis de ambiente abaixo, definidas por você antes de rodar — **este documento nunca contém credenciais**:
+
+```bash
+export PB_HOST="<url-do-backend>"        # ex.: https://galeno-cofly-homolog-0a33a.shrd01.internal.goskip.dev
+export EMAIL_A="<email-da-conta-A>"      # conta A, dona do item u4ahcmcfnsg0490
+export SENHA_A="<senha-da-conta-A>"
+export EMAIL_B="<email-da-conta-B>"      # conta B (só para o teste de isolamento h)
+export SENHA_B="<senha-da-conta-B>"
+export ITEM="u4ahcmcfnsg0490"            # compromisso: valor 100, sem pagamentos
+```
+
+Cole o bloco abaixo INTEIRO. A função `dono_ou_aborta` confere o dono ANTES de cada operação financeira e ABORTA com mensagem clara se o dono divergir do token em uso (nunca dispare uma mutação sem essa conferência):
+
+```bash
+set -e
+BASE="$PB_HOST/api"
+API="$PB_HOST/backend/v1"
+
+# (a) login das duas contas — esperado 200 + token (o token NÃO é impresso)
+TOKEN_A=$(curl -s -X POST "$BASE/collections/users/auth-with-password" \
+  -H 'Content-Type: application/json' \
+  -d "{\"identity\":\"$EMAIL_A\",\"password\":\"$SENHA_A\"}" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+TOKEN_B=$(curl -s -X POST "$BASE/collections/users/auth-with-password" \
+  -H 'Content-Type: application/json' \
+  -d "{\"identity\":\"$EMAIL_B\",\"password\":\"$SENHA_B\"}" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+[ -n "$TOKEN_A" ] && echo "(a) login A: OK [200]" || { echo "(a) login A FALHOU"; exit 1; }
+[ -n "$TOKEN_B" ] && echo "(a) login B: OK [200]" || echo "(a) login B FALHOU (bloco h não rodará)"
+ID_A=$(curl -s "$BASE/collections/users/records/~current" -H "Authorization: $TOKEN_A" | sed -n 's/.*"id":"\([^"]*\)".*/\1/p')
+
+# conferência de dono ANTES de cada operação financeira (aborta se divergir)
+dono_ou_aborta() { # $1 = token em uso
+  local corpo dono
+  corpo=$(curl -s "$BASE/collections/cashflow_items/records/$ITEM" -H "Authorization: $1")
+  dono=$(echo "$corpo" | sed -n 's/.*"owner":"\([^"]*\)".*/\1/p')
+  if [ -z "$dono" ]; then
+    echo "ABORTADO: item $ITEM não visível para este token (404 — dono divergente ou id inexistente)."; exit 1
+  fi
+  if [ "$dono" != "$ID_A" ]; then
+    echo "ABORTADO: dono do item ($dono) diverge do dono do token ($ID_A) — NÃO dispare a mutação."; exit 1
+  fi
+  echo "dono conferido: $dono == token OK"
+}
+
+# (c) pagamento parcial 40 com a conta A — esperado 200, situacao=parcial, saldo 60
+dono_ou_aborta "$TOKEN_A"
+echo "(c) parcial 40 [200 esperado]:"
+curl -s -w '\nstatus=%{http_code}\n' -X POST "$API/cashflow/$ITEM/pagar" \
+  -H "Authorization: $TOKEN_A" -H 'Content-Type: application/json' \
+  -d '{"valor":40,"data_efetiva":"2026-12-06","obs":"executor parcial","key":"exec-parcial-001"}'
+
+# (d) verificação pós-parcial: item (liquidado=40, situacao=parcial) + 1 pagamento
+echo "(d) pós-parcial, item:"; curl -s "$BASE/collections/cashflow_items/records/$ITEM" -H "Authorization: $TOKEN_A"
+echo; echo "(d) payments:";    curl -s "$BASE/collections/cashflow_payments/records?filter=item_id%3D%27$ITEM%27" -H "Authorization: $TOKEN_A"
+
+# (e) pagamento integral restante 60 com a conta A — esperado 200, situacao=liquidado, saldo 0
+dono_ou_aborta "$TOKEN_A"
+echo "(e) integral 60 [200 esperado]:"
+curl -s -w '\nstatus=%{http_code}\n' -X POST "$API/cashflow/$ITEM/pagar" \
+  -H "Authorization: $TOKEN_A" -H 'Content-Type: application/json' \
+  -d '{"valor":60,"data_efetiva":"2026-12-06","obs":"executor integral","key":"exec-integral-001"}'
+echo "(e) item após integral (pago_em e liquidado esperados):"
+curl -s "$BASE/collections/cashflow_items/records/$ITEM" -H "Authorization: $TOKEN_A"
+
+# (f) idempotência: MESMA key da parcial repetida — esperado 200 duplicado=true, SEM 2º pagamento
+echo "(f) idempotência [200 duplicado=true]:"
+curl -s -w '\nstatus=%{http_code}\n' -X POST "$API/cashflow/$ITEM/pagar" \
+  -H "Authorization: $TOKEN_A" -H 'Content-Type: application/json' \
+  -d '{"valor":40,"data_efetiva":"2026-12-06","obs":"executor parcial","key":"exec-parcial-001"}'
+
+# (g) excedente: valor maior que o saldo (já liquidado) — esperado 400, nada gravado
+echo "(g) excedente [400 esperado]:"
+curl -s -w '\nstatus=%{http_code}\n' -X POST "$API/cashflow/$ITEM/pagar" \
+  -H "Authorization: $TOKEN_A" -H 'Content-Type: application/json' \
+  -d '{"valor":10,"data_efetiva":"2026-12-06","obs":"excedente","key":"exec-excedente-001"}'
+
+# (h) isolamento: mesma chamada com token da conta B — esperado 400; nada gravado
+echo "(h) isolamento B sobre item de A [400 esperado]:"
+curl -s -w '\nstatus=%{http_code}\n' -X POST "$API/cashflow/$ITEM/pagar" \
+  -H "Authorization: $TOKEN_B" -H 'Content-Type: application/json' \
+  -d '{"valor":10,"data_efetiva":"2026-12-06","obs":"isolamento","key":"exec-isolamento-001"}'
+# 400 aqui + log "[cashflow-pagar] 400 dono-divergente item=u4ahcmcfnsg0490" CONFIRMA a hipótese de §8.2.
+
+# (i) conferência final de consistência (leitura, conta A)
+echo "(i) item final (esperado: liquidado=100, situacao=liquidado, pago_em preenchido):"
+curl -s "$BASE/collections/cashflow_items/records/$ITEM" -H "Authorization: $TOKEN_A"
+echo; echo "(i) payments finais (esperado: exatamente 2, 40 + 60, sem duplicidade):"
+curl -s "$BASE/collections/cashflow_payments/records?filter=item_id%3D%27$ITEM%27" -H "Authorization: $TOKEN_A"
+```
+
+**Interpretação rápida:** (c) 200 situacao=parcial · (e) 200 situacao=liquidado + `pago_em` preenchido · (f) 200 `duplicado=true` e payments ainda 2 linhas · (g) 400 com mensagem de excedente · (h) 400 genérico "compromisso não encontrado" — no log do backend, `[cashflow-pagar] 400 dono-divergente item=u4ahcmcfnsg0490` confirma a hipótese de §8.2 · (i) somatório = 100, exatamente 2 linhas. Qualquer desvio → registro na seção 6.
+
+### 8.5 Preservações e restrições desta rodada
+
+- 12 registros sintéticos e registros de QA anteriores **preservados** (nenhum delete/update em dados existentes); contas A/B e os dois crons originais intocados.
+- Nenhum teste já aprovado foi repetido; **Cofly não foi chamada** e nenhum arquivo de chat alterado (investigação delegada ao Claude Code).
+- Sem produção, sem GitHub, sem credenciais em arquivo/log/commit, sem cobranças.
+- O executor do §8.4 **não foi executado pelo agente** (ambiente sem POST) — marcado NÃO EXECUTADO, pronto para o usuário.

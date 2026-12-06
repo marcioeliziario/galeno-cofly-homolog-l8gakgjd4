@@ -302,3 +302,36 @@ Escopo: homologação Galeno Cofly, sem chamadas à Cofly, sem pagamentos, sem a
 - **Reconciliação:** a divergência é entre o pacote e o schema instalado. Ao reconciliar com os PRs #119/#123,
   confirmar se `pago_em` deve ficar em `cashflow_items` (como aqui) ou se o hook deve deixar de gravá-lo.
   Esta rodada não altera o hook, então a decisão fica para a reconciliação.
+
+## Rodada 0.0.55 — financeiro: instrumentação implantada, varredura hooks × schema e executor único (2026-12-06)
+
+### 1. Instrumentação do `cashflow_pagar` IMPLANTADA
+
+- Hook `cashflow_pagar.pb.js` (v0.0.17, instrumentado na rodada 0.0.54) foi **implantado** nesta rodada
+  (`deploy_backend` + confirmação em `list_backend_functions`: rota `POST /backend/v1/cashflow/{id}/pagar` ativa).
+- O log de servidor `[cashflow-pagar]` distingue `id-inexistente` de `dono-divergente`; a resposta ao cliente
+  permanece a original do pacote (400 genérico "compromisso não encontrado").
+- **Causa do 400 de 14:08 = HIPÓTESE, não fato.** Por correção de leitura do usuário, a sequência GET 200 →
+  GET 404 pode ter sido o teste intencional de isolamento A/B — não afirmar que o POST pagou com token incorreto.
+  A hipótese `dono-divergente` só se confirma na PRÓXIMA ocorrência (log) ou no executor único
+  (HOMOLOGACAO_FUNCIONAL.md §8.4, passo h). Estado do item `u4ahcmcfnsg0490` (leitura viva): sem pagamentos,
+  `liquidado=0`, `situacao=pendente`.
+
+### 2. Varredura hooks × schema — 31/31 compatíveis
+
+Método e tabela completa: HOMOLOGACAO_FUNCIONAL.md §8.3. Resumo: todos os campos lidos e gravados pelos 31 hooks
+existem no schema vivo; a única divergência já identificada (`pago_em` em `cashflow_items`) foi corrigida pela
+migração 0024. **Nenhuma migração nova (0025+) foi necessária nesta rodada.**
+
+### 3. Executor único pronto (NÃO EXECUTADO)
+
+HOMOLOGACAO_FUNCIONAL.md §8.4: bloco único de curl no terminal do usuário, com login A/B por variáveis de
+ambiente (credenciais nunca no documento), conferência de dono antes de cada mutação (aborta se divergir) e os
+testes pendentes numa passagem: parcial 40, verificação pós-parcial, integral 60, `pago_em`/`liquidado`,
+idempotência, excedente, isolamento B, consistência final. Cada passo marca o status HTTP esperado.
+
+### 4. Preservações
+
+12 registros sintéticos e registros de QA anteriores preservados; contas A/B e os dois crons originais intocados;
+nenhum teste aprovado repetido; Cofly não chamada e nenhum arquivo de chat alterado (investigação delegada ao
+Claude Code); sem produção, sem GitHub, sem credenciais em documentos ou logs, sem cobranças.>>>>>>>
