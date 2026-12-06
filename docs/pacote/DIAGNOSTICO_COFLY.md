@@ -55,3 +55,30 @@ divergência deve constar no histórico do PR. Até lá, o hook do laboratório 
 - QA (lint, typecheck, build) executado após a escrita; resultado registrado no commit.
 - Teste funcional com rejeição real da Cofly: não executado nesta rodada (depende de chamada ao provedor).
   Os logs aparecerão em `list_logs` source=hooks, prefixo `[cofly-diagnostico]`.
+
+## Versão 0.0.43 — instrumentação de formato da resposta (`[cofly-shape]`)
+
+Objetivo: diagnosticar o HTTP 502 `Resposta inválida da Cofly` com statusCode upstream 200, descobrindo
+o formato real do JSON devolvido, sem expor conteúdo.
+
+O que é logado, numa única linha por resposta de sucesso HTTP (após `response.json`, antes da validação da linha
+`typeof answer !== 'string'`):
+
+- `statusHttp` (código HTTP da Cofly);
+- `contentType` — somente o tipo de mídia (sem parâmetros), ou `indisponivel`;
+- `tipoJson` — `typeof` de `response.json` (ex.: `object`, `string`, `undefined`);
+- `chaves` — nomes das propriedades de primeiro nível (ex.: `id,object,created,model,choices,usage`);
+- `choices` — `ausente`, quantidade, ou `nao-array`;
+- `choice0.message` — `true`/`false`;
+- `content` — apenas `tipo=<typeof>` e `len=<comprimento>`;
+- `finish_reason` — valor somente se for texto curto em minúsculas/`_` (ex.: `stop`, `length`), senão `ausente`;
+- `error` — `presente` ou `ausente`.
+
+O que NUNCA é logado: conteúdo de mensagens ou de `content`, corpo bruto da resposta, headers de autenticação,
+`COFLY_API_KEY`, tokens, dados financeiros ou qualquer valor de propriedade além dos metadados acima.
+
+Comportamento: o bloco fica em `try/catch` próprio e não altera parser, modelo, endpoint, payload, chave nem
+respostas ao usuário (502 `Resposta inválida da Cofly` permanece; sucesso idêntico).
+
+Reconciliação com o PR #123: este bloco é divergência intencional do pacote original; remover após a causa ser
+identificada ou incorporar ao PR com registro no histórico.

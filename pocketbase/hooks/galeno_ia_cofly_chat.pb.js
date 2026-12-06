@@ -400,6 +400,65 @@ routerAdd(
       throw new ApiError(503, 'Cofly não respondeu corretamente')
     }
     const data = response.json || null
+    // Diagnóstico de formato (v0.0.43): registra somente metadados estruturais
+    // (tipos, nomes de propriedades de primeiro nível, quantidades e comprimentos).
+    // Nunca registra conteúdo de mensagens, corpo bruto, headers de auth ou chave.
+    try {
+      let contentType = 'indisponivel'
+      try {
+        const cabecalhosShape = (response && response.headers) || {}
+        const brutoCt = cabecalhosShape['Content-Type'] || cabecalhosShape['content-type']
+        const valorCt = Array.isArray(brutoCt) ? brutoCt[0] : brutoCt
+        if (typeof valorCt === 'string') {
+          const tipoMidia = valorCt.split(';')[0].trim()
+          if (/^[A-Za-z0-9.+\-\/]{1,100}$/.test(tipoMidia)) contentType = tipoMidia
+        }
+      } catch (_) {}
+      const ehObjeto = data !== null && typeof data === 'object'
+      const chavesShape = ehObjeto ? Object.keys(data).join(',') : 'n/a'
+      let choicesShape = 'n/a'
+      if (ehObjeto) {
+        if (data.choices === undefined) choicesShape = 'ausente'
+        else if (Array.isArray(data.choices)) choicesShape = String(data.choices.length)
+        else choicesShape = 'nao-array'
+      }
+      const choice0Shape = ehObjeto && Array.isArray(data.choices) ? data.choices[0] : undefined
+      const messageShape = Boolean(choice0Shape && choice0Shape.message)
+      let contentShape = 'n/a'
+      if (messageShape) {
+        const contentRaw = choice0Shape.message.content
+        contentShape =
+          'tipo=' +
+          typeof contentRaw +
+          ' len=' +
+          (typeof contentRaw === 'string' ? contentRaw.length : 'n/a')
+      }
+      const finishRaw = choice0Shape ? choice0Shape.finish_reason : undefined
+      const finishShape =
+        typeof finishRaw === 'string' && /^[a-z_]{1,32}$/.test(finishRaw) ? finishRaw : 'ausente'
+      const errorShape =
+        ehObjeto && Object.prototype.hasOwnProperty.call(data, 'error') ? 'presente' : 'ausente'
+      console.log(
+        '[cofly-shape] statusHttp=' +
+          response.statusCode +
+          ' contentType=' +
+          contentType +
+          ' tipoJson=' +
+          typeof data +
+          ' chaves=' +
+          chavesShape +
+          ' choices=' +
+          choicesShape +
+          ' choice0.message=' +
+          messageShape +
+          ' content=' +
+          contentShape +
+          ' finish_reason=' +
+          finishShape +
+          ' error=' +
+          errorShape,
+      )
+    } catch (_) {}
     const choice = data && data.choices && data.choices[0]
     const answer = choice && choice.message && choice.message.content
     if (typeof answer !== 'string' || !answer.trim()) {
