@@ -298,8 +298,39 @@ Verificação feita sobre os bytes gravados em staging: grep de `&gt; &lt; &amp;
 - Hooks em staging: 18 de 31 (`beta_invites.pb.js`, `cashflow_pagar.pb.js`, `compromissos_serie.pb.js`, `feedback.pb.js`, `galeno_ia.pb.js`, `galeno_ia_confirmar.pb.js`, `galeno_ia_consultas_financeiras.pb.js`, `galeno_ia_edicao_lancamentos.pb.js`, `galeno_ia_imagem.pb.js`, `galeno_ia_importacao.pb.js`, `galeno_ia_lancamentos.pb.js`, `galeno_ia_operacional.pb.js`, `galeno_ia_tools.pb.js`, `galeno_whatsapp.pb.js`, `goal_movements.pb.js`, `importacoes.pb.js`, `owner_guard.pb.js`, `recurrences_generate_ciclo.pb.js`). Faltam 13 hooks, incluindo `galeno_ia_cofly_chat.pb.js` (recebido anteriormente, fora de staging).
 - `pocketbase/migrations/` e `pocketbase/hooks/` permanecem intocados; nenhuma migração aplicada, nenhum hook instalado, nada publicado.
 
+## Lote 14/17
+
+Sétimo lote com hooks `.pb.js`, recebido como anexos da mensagem atual (`save_uploaded_assets`). Este lote NÃO TEM migrações. Continuam em `staging/pacote/hooks/`. Nada foi instalado em `pocketbase/hooks/`.
+
+O anexo `recurrences_generate_ciclo.pb.js` já existia em staging (recebido no lote 13) e foi tratado como REVALIDAÇÃO: gravado em cópia temporária em `src/assets/` para comparação, sem sobrescrever nem duplicar a cópia de staging; a cópia temporária foi removida ao final.
+
+| Arquivo (staging)                                        | Conteúdo                                                                                                                                                                                                                                     | Linhas gravadas | Escape HTML (`&gt; &lt; &amp; &quot; &#`) | Truncamento                                                                                                                                                                                   | Situação             |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `staging/pacote/hooks/recurrences_generate_ciclo.pb.js`  | REVALIDAÇÃO (lote 13): geração manual da escala por ciclo mensal (v0.0.43; regras v0.0.46 e v0.0.123)                                                                                                                                        | 163 linhas      | zero ocorrências                          | íntegro: termina fechando o `routerAdd` com o comentário sobre `requiereAuth`                                                                                                                 | revalidado, idêntico |
+| `staging/pacote/hooks/recurrences_generate_manual.pb.js` | NOVO: geração manual de plantões dos próximos 60 dias (v0.0.11, lógica inline): POST `/backend/v1/recurrences/{id}/generate` com exceções (shift_exceptions) e idempotência                                                                  | 143 linhas      | zero ocorrências                          | íntegro: abre com comentário da rota e `routerAdd('POST', '/backend/v1/recurrences/{id}/generate'`, termina fechando o `routerAdd` com o JSON `success:true`/`count`/`message`                | recebido em staging  |
+| `staging/pacote/hooks/recurrences_sync.pb.js`            | NOVO: sincronização de recorrência com plantões já gerados: GET `/backend/v1/recurrences/{id}/sync-preview` e POST `/backend/v1/recurrences/{id}/sync` (modos 'futuros'/'manter', proteção de plantões realizado/pago/cedido/com lançamento) | 305 linhas      | zero ocorrências                          | íntegro: abre com comentários das duas rotas, contém os dois `routerAdd` e termina fechando o segundo `routerAdd` com o JSON `success:true`/`updated`/`created`/`skipped_protected`/`message` | recebido em staging  |
+
+### Revalidação do recurrences_generate_ciclo.pb.js (lote 13)
+
+- Comparação do reenvio (163 linhas, cópia temporária) contra a cópia de staging (163 linhas): IDÊNTICO — mesmo cabeçalho `/// <reference path="../pb_data/types.d.ts" />`, mesma rota POST `/backend/v1/recurrences/{id}/generate-ciclo`, mesmos marcadores de versão v0.0.43/v0.0.46/v0.0.123, mesma terminação do `routerAdd` (fechamento com o comentário sobre `requiereAuth`).
+- A cópia de staging não foi sobrescrita e não foi duplicada; a cópia temporária em `src/assets/` foi removida ao final.
+- Grep de entidades HTML sobre os bytes gravados (temporário e staging): zero ocorrências.
+
+### Divergências de numeração interna (não corrigidas; nomes de arquivo como referência)
+
+- `recurrences_generate_ciclo.pb.js` cita "v0.0.43" no comentário do topo, "regra v0.0.46" e o marcador inline "v0.0.123 — REGRA DEFINITIVA"; referencia "src/lib/ciclo-mensal.ts". Não há ordinal de migração.
+- `recurrences_generate_manual.pb.js` cita "v0.0.11" no comentário do topo e nos comentários internos (lógica inline e shift_exceptions). Não há ordinal de migração.
+- `recurrences_sync.pb.js` não cita versão nem ordinal de migração no comentário do topo (apenas as duas rotas e a proteção de plantões).
+- Os comentários internos não alteram a ordem nem o destino de instalação: a instalação futura de hooks segue os nomes dos ARQUIVOS, com conteúdo literal.
+
+### Placar após o lote 14
+
+- Migrações em staging: 0004 a 0021 (18 arquivos) de 20 (meta 0003–0022). Faltam reenvio de 0003 e 0022 (fora de staging, com conteúdo literal íntegro e SHA256SUMS).
+- Hooks em staging: 20 de 31 (`beta_invites.pb.js`, `cashflow_pagar.pb.js`, `compromissos_serie.pb.js`, `feedback.pb.js`, `galeno_ia.pb.js`, `galeno_ia_confirmar.pb.js`, `galeno_ia_consultas_financeiras.pb.js`, `galeno_ia_edicao_lancamentos.pb.js`, `galeno_ia_imagem.pb.js`, `galeno_ia_importacao.pb.js`, `galeno_ia_lancamentos.pb.js`, `galeno_ia_operacional.pb.js`, `galeno_ia_tools.pb.js`, `galeno_whatsapp.pb.js`, `goal_movements.pb.js`, `importacoes.pb.js`, `owner_guard.pb.js`, `recurrences_generate_ciclo.pb.js`, `recurrences_generate_manual.pb.js`, `recurrences_sync.pb.js`). Faltam 11 hooks, incluindo `galeno_ia_cofly_chat.pb.js` (recebido anteriormente, fora de staging, precisa de reenvio).
+- `pocketbase/migrations/` e `pocketbase/hooks/` permanecem intocados; nenhuma migração aplicada, nenhum hook instalado, nada publicado.
+
 ## Pendências
 
 - Reenvio pelo usuário de 0003 e 0022 (fora de staging) com conteúdo literal íntegro e SHA256SUMS.
-- Lotes seguintes: 13 dos 31 hooks `.pb.js` ainda não recebidos (18 de 31 em staging após o lote 13).
+- Lotes seguintes: 11 dos 31 hooks `.pb.js` ainda não recebidos (20 de 31 em staging após o lote 14).
 - Nenhuma instalação em `pocketbase/migrations/` ou `pocketbase/hooks/` foi autorizada neste lote.
