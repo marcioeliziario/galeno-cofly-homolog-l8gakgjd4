@@ -59,6 +59,30 @@ Verificação feita sobre os bytes gravados em staging (grep de entidades HTML n
 - `0011_classificacao.js` se intitula "Migração 0013" no comentário do topo e no `console.log`. O arquivo é 0011.
 - `0012_places_cores.js` se intitula "migration 0014" (v0.0.42) no comentário do topo. O arquivo é 0012.
 
+## Lote 05/17
+
+| Arquivo (staging)                                           | Migração (conteúdo)                                                           | Linhas gravadas | Escape HTML (`&gt; &lt; &amp; &quot; &#`) | Truncamento                                                                                             | Situação            |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------- |
+| `staging/pacote/migracoes/0013_recurrences_ciclo_mensal.js` | "Migração 0015" (v0.0.43; campos tipo + semanas_padrao em `recurrences`)      | 66 linhas       | zero ocorrências                          | íntegro: `migrate(` fecha com `)` após a down que remove `tipo` e `semanas_padrao` de `recurrences`     | recebido em staging |
+| `staging/pacote/migracoes/0014_importacoes.js`              | "Migração 0021" (v0.0.58; coleções import_jobs, import_rows, import_settings) | 195 linhas      | zero ocorrências                          | íntegro: termina fechando o `migrate()` com a down que remove as três coleções (settings → rows → jobs) | recebido em staging |
+| `staging/pacote/migracoes/0015_repasses.js`                 | "v0.0.63" (sem ordinal no comentário; coleções substitutos + repasses)        | 104 linhas      | zero ocorrências                          | íntegro: termina fechando o `migrate()` com a down que remove `repasses` e depois `substitutos`         | recebido em staging |
+
+Verificação feita sobre os bytes gravados em staging (grep de entidades HTML no diretório: zero ocorrências; `=>` e `&&` aparecem literais). Os anexos temporários em `src/assets/` foram removidos após a gravação; não houve comparação byte a byte com o anexo original.
+
+### Divergências de ordinal (não corrigidas; instalação pelos nomes de arquivo)
+
+- `0013_recurrences_ciclo_mensal.js` se intitula "Migração 0015" (v0.0.43) no comentário do topo e cita "0015" nos `console.log`. O arquivo é 0013.
+- `0014_importacoes.js` se intitula "Migração 0021" (v0.0.58) no comentário do topo e cita "0021" no `console.log`. O arquivo é 0014.
+- `0015_repasses.js` cita apenas "v0.0.63" no comentário do topo, sem ordinal interno. O arquivo é 0015.
+- Os comentários internos não alteram a ordem de instalação: a instalação futura segue os nomes e ordinais dos ARQUIVOS, com conteúdo literal.
+
+### Placar após o lote 05
+
+- Migrações recebidas em staging: 0004, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012, 0013, 0014, 0015 (12 arquivos).
+- Migrações recebidas anteriormente, fora de staging: 0003 e 0022 (ainda precisam ser reenviadas pelo usuário com conteúdo literal íntegro e SHA256SUMS).
+- Pendentes de recebimento: 0016–0021 (6 migrações) e os 31 hooks `.pb.js`.
+- Meta: 20 migrações (0003–0022) + 31 hooks `.pb.js`. Migrações recebidas em staging: 12 de 20 (0003 e 0022 ainda não contam, pois precisam ser reenviadas com conteúdo literal). Hooks recebidos: 0 de 31.
+
 ## Arquivos de referência recebidos anteriormente (não estão em staging)
 
 | Arquivo                           | Situação                                                                     |
@@ -67,15 +91,13 @@ Verificação feita sobre os bytes gravados em staging (grep de entidades HTML n
 | `0022_schema_homologacao.js`      | recebido anteriormente, verificado em run anterior; não está em staging      |
 | `galeno_ia_cofly_chat.pb.js`      | hook recebido anteriormente, verificado em run anterior; não está em staging |
 
-## Placar após o lote 04
+### Placar após o lote 05
 
-- Migrações recebidas em staging: 0004, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012 (9 arquivos).
-- Migrações recebidas anteriormente, fora de staging: 0003 e 0022 (ainda precisam ser reenviadas pelo usuário com conteúdo literal íntegro e SHA256SUMS).
-- Pendentes de recebimento: 0013–0021 (9 migrações) e os 31 hooks `.pb.js`.
-- Meta: 20 migrações (0003–0022) + 31 hooks `.pb.js`. Migrações recebidas em staging: 9 de 20 (0003 e 0022 ainda não contam, pois precisam ser reenviadas com conteúdo literal). Hooks recebidos: 0 de 31.
+- Migrações recebidas em staging: 0004, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012, 0013, 0014, 0015 (12 arquivos).
+- Pendentes: 0003 e 0022 (recebidas anteriormente, fora de staging), 0016–0021 e os 31 hooks `.pb.js`.
 
 ## Pendências
 
-- Lotes seguintes (migrações 0013–0021 e os 31 hooks `.pb.js`) ainda não recebidos.
+- Lotes seguintes (migrações 0016–0021 e os 31 hooks `.pb.js`) ainda não recebidos.
 - Reenvio pelo usuário de 0003 e 0022 (fora de staging) com conteúdo literal.
 - Nenhuma instalação em `pocketbase/migrations/` ou `pocketbase/hooks/` foi autorizada neste lote.
