@@ -127,6 +127,31 @@ Verificação feita sobre os bytes gravados em staging (grep de entidades HTML n
 - Migrações em staging: 0004 a 0021 (18 arquivos) de 20 (meta 0003–0022).
 - Faltam: reenvio de 0003 e 0022 (fora de staging, conteúdo literal íntegro e SHA256SUMS); e os 31 hooks `.pb.js` (0 de 31 recebidos).
 
+## Lote 08/17
+
+Primeiro lote com hooks `.pb.js`. Os hooks ficam em `staging/pacote/hooks/` (diretório criado neste lote), separados das migrações. Nada foi instalado em `pocketbase/hooks/`.
+
+| Arquivo (staging)                               | Conteúdo                                                                                                  | Linhas gravadas | Escape HTML (`&gt; &lt; &amp; &quot; &#`) | Truncamento                                                                                                                      | Situação            |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `staging/pacote/hooks/beta_invites.pb.js`       | Programa de Avaliadores Beta: convites, feedback, convite público e aceite, perfil (`/backend/v1/beta/*`) | 863 linhas      | zero ocorrências                          | íntegro: termina com a rota GET `/backend/v1/beta/perfil` fechando o `routerAdd` com JSON `papel`/`eh_admin`/`eh_avaliador_beta` | recebido em staging |
+| `staging/pacote/hooks/cashflow_pagar.pb.js`     | Pagamento/liquidação de compromissos, `POST /backend/v1/cashflow/{id}/pagar`                              | 143 linhas      | zero ocorrências                          | íntegro: termina fechando o `routerAdd` com `$apis.requireAuth()`                                                                | recebido em staging |
+| `staging/pacote/hooks/compromissos_serie.pb.js` | Geração diária de ocorrências de séries (`cronAdd 'compromissos-serie-generate'`, 00:20)                  | 83 linhas       | zero ocorrências                          | íntegro: termina fechando o callback do `cronAdd` com o `catch` do `console.error`                                               | recebido em staging |
+
+Verificação feita sobre os bytes gravados em staging: grep de `&gt; &lt; &amp; &quot; &#` no diretório `staging/pacote/hooks/` retornou zero ocorrências; `=>` e `&&` aparecem literais. Os anexos temporários em `src/assets/` foram removidos após a gravação. Não houve comparação byte a byte com o anexo original, pois o temporário é removido.
+
+### Divergências de numeração interna (não corrigidas; nomes de arquivo como referência)
+
+- `beta_invites.pb.js` cita "v0.0.81" no topo e "v0.0.104" (contenção `beta_suspenso`) em comentários; cita também "v0.0.82" e "v0.0.93" sobre o segredo `ADMIN_EMAILS`. Não há ordinal de migração.
+- `cashflow_pagar.pb.js` se identifica como "v0.0.16" no topo. Não há ordinal de migração.
+- `compromissos_serie.pb.js` se identifica como "v0.0.16" no topo. Não há ordinal de migração.
+- Os comentários internos não alteram a ordem nem o destino de instalação: a instalação futura de hooks segue os nomes dos ARQUIVOS, com conteúdo literal.
+
+### Placar após o lote 08
+
+- Migrações em staging: 0004 a 0021 (18 arquivos) de 20 (meta 0003–0022). Faltam reenvio de 0003 e 0022 (fora de staging, com conteúdo literal íntegro e SHA256SUMS).
+- Hooks em staging: 3 de 31 (`beta_invites.pb.js`, `cashflow_pagar.pb.js`, `compromissos_serie.pb.js`). Faltam 28 hooks, incluindo `galeno_ia_cofly_chat.pb.js` (recebido anteriormente, fora de staging).
+- `pocketbase/migrations/` e `pocketbase/hooks/` permanecem intocados; nenhuma migração aplicada, nenhum hook instalado, nada publicado.
+
 ## Arquivos de referência recebidos anteriormente (não estão em staging)
 
 | Arquivo                           | Situação                                                                     |
@@ -143,5 +168,5 @@ Verificação feita sobre os bytes gravados em staging (grep de entidades HTML n
 ## Pendências
 
 - Reenvio pelo usuário de 0003 e 0022 (fora de staging) com conteúdo literal íntegro e SHA256SUMS.
-- Lotes seguintes: os 31 hooks `.pb.js` ainda não recebidos (0 de 31).
+- Lotes seguintes: 28 dos 31 hooks `.pb.js` ainda não recebidos (3 de 31 em staging após o lote 08).
 - Nenhuma instalação em `pocketbase/migrations/` ou `pocketbase/hooks/` foi autorizada neste lote.
