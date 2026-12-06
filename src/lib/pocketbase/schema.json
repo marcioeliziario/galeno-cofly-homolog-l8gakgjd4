@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T04:45:09.680Z",
+  "generatedAt": "2026-12-06T04:56:11.277Z",
   "collections": [
     {
       "name": "users",
@@ -118,6 +118,13 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "classificacao_padrao",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["fixa", "variavel"]
         }
       ],
       "indexes": [
@@ -289,6 +296,13 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "classificacao",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["fixa", "variavel"]
         }
       ],
       "indexes": [
@@ -370,9 +384,57 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "valor_reservado_inicial",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "estrategia",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["renda", "plantoes", "combinado"]
+        },
+        {
+          "name": "prioridade",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["alta", "media", "baixa"]
+        },
+        {
+          "name": "aporte_renda_mensal",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "aporte_plantao_local",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "places"
+        },
+        {
+          "name": "aporte_plantao_valor",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "concluida_em",
+          "type": "date",
+          "required": false,
+          "system": false
         }
       ],
-      "indexes": ["CREATE INDEX idx_goals_owner_concluida ON goals (owner, concluida)"]
+      "indexes": [
+        "CREATE INDEX idx_goals_owner_concluida ON goals (owner, concluida)",
+        "CREATE INDEX `idx_goals_owner_estrategia` ON `goals` (owner,estrategia)"
+      ]
     },
     {
       "name": "recurrences",
@@ -473,6 +535,19 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["semanal", "ciclo_mensal"]
+        },
+        {
+          "name": "semanas_padrao",
+          "type": "json",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": ["CREATE INDEX idx_recurrences_owner_ativo ON recurrences (owner, ativo)"]
@@ -597,13 +672,1313 @@
           "required": false,
           "system": false,
           "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "goal_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "goals"
+        },
+        {
+          "name": "destino_reserva",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "destino_reservado",
+          "type": "bool",
+          "required": false,
+          "system": false
         }
       ],
       "indexes": [
         "CREATE INDEX idx_shifts_owner_data ON shifts (owner, data)",
         "CREATE INDEX idx_shifts_owner_status ON shifts (owner, status)",
         "CREATE INDEX idx_shifts_place ON shifts (place_id)",
-        "CREATE UNIQUE INDEX idx_shifts_owner_rec_data_hora ON shifts (owner, recurrence_id, data, hora_inicio)"
+        "CREATE UNIQUE INDEX idx_shifts_owner_rec_data_hora ON shifts (owner, recurrence_id, data, hora_inicio)",
+        "CREATE INDEX `idx_shifts_owner_goal` ON `shifts` (owner,goal_id)"
+      ]
+    },
+    {
+      "name": "goal_movements",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && owner = @request.auth.id",
+        "view": "@request.auth.id != '' && owner = @request.auth.id",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != '' && owner = @request.auth.id",
+        "delete": "@request.auth.id != '' && owner = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "goal_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "goals"
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["aporte", "retirada"]
+        },
+        {
+          "name": "origem",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["manual", "receita", "plantao"]
+        },
+        {
+          "name": "valor",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "data",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "motivo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "obs",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "shift_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "shifts"
+        },
+        {
+          "name": "entry_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "entries"
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_goal_mov_goal_data ON goal_movements (goal_id, data)",
+        "CREATE INDEX idx_goal_mov_owner_data ON goal_movements (owner, data)"
+      ]
+    },
+    {
+      "name": "shift_exceptions",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && owner = @request.auth.id",
+        "view": "@request.auth.id != '' && owner = @request.auth.id",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != '' && owner = @request.auth.id",
+        "delete": "@request.auth.id != '' && owner = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "recurrence_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "recurrences"
+        },
+        {
+          "name": "data",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "modo",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["occurrence", "from_date"]
+        },
+        {
+          "name": "motivo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_shift_exc_rec_data ON shift_exceptions (recurrence_id, data, modo)"
+      ]
+    },
+    {
+      "name": "cashflow_recurrences",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && owner = @request.auth.id",
+        "view": "@request.auth.id != '' && owner = @request.auth.id",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != '' && owner = @request.auth.id",
+        "delete": "@request.auth.id != '' && owner = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "valor",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "dia_vencimento",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "category_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "categories"
+        },
+        {
+          "name": "ativo",
+          "type": "bool",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "fim_em",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "obs",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["pagar", "receber"]
+        },
+        {
+          "name": "politica_vencimento",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["ultimo-dia", "manter-dia"]
+        }
+      ],
+      "indexes": ["CREATE INDEX idx_cf_rec_owner ON cashflow_recurrences (owner)"]
+    },
+    {
+      "name": "cashflow_balances",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && owner = @request.auth.id",
+        "view": "@request.auth.id != '' && owner = @request.auth.id",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != '' && owner = @request.auth.id",
+        "delete": "@request.auth.id != '' && owner = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "mes",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "valor",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "data_referencia",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "obs",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX idx_cf_bal_owner_mes ON cashflow_balances (owner, mes)"]
+    },
+    {
+      "name": "cashflow_items",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && owner = @request.auth.id",
+        "view": "@request.auth.id != '' && owner = @request.auth.id",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != '' && owner = @request.auth.id",
+        "delete": "@request.auth.id != '' && owner = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "valor",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "dia_vencimento",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "category_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "categories"
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["pago", "pendente", "cancelado"]
+        },
+        {
+          "name": "mes",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "recorrencia_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "cashflow_recurrences"
+        },
+        {
+          "name": "obs",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["pagar", "receber"]
+        },
+        {
+          "name": "vencimento",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "situacao",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["pendente", "parcial", "liquidado", "cancelado", "vencido"]
+        },
+        {
+          "name": "liquidado",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "liquidado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parcela_numero",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "parcela_total",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "grupo_id",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "politica_vencimento",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["ultimo-dia", "manter-dia"]
+        },
+        {
+          "name": "classificacao",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["fixa", "variavel"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_cf_items_owner_mes ON cashflow_items (owner, mes)",
+        "CREATE INDEX idx_cf_items_serie ON cashflow_items (recorrencia_id, mes)",
+        "CREATE INDEX `idx_cf_items_grupo` ON `cashflow_items` (grupo_id)"
+      ]
+    },
+    {
+      "name": "cashflow_payments",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && owner = @request.auth.id",
+        "view": "@request.auth.id != '' && owner = @request.auth.id",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != '' && owner = @request.auth.id",
+        "delete": "@request.auth.id != '' && owner = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "item_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "cashflow_items"
+        },
+        {
+          "name": "valor",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "data",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "obs",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_cf_pay_idem ON cashflow_payments (owner, item_id, `key`)",
+        "CREATE INDEX idx_cf_pay_item ON cashflow_payments (item_id)"
+      ]
+    },
+    {
+      "name": "import_jobs",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && owner = @request.auth.id",
+        "view": "@request.auth.id != '' && owner = @request.auth.id",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != '' && owner = @request.auth.id",
+        "delete": "@request.auth.id != '' && owner = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "arquivo",
+          "type": "file",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "tipo_original",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["csv", "xlsx", "pdf", "imagem", "outro"]
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["novo", "processando", "pronto", "erro", "cancelado"]
+        },
+        {
+          "name": "erro",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "avisos",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "resumo",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "retencao_ate",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_import_jobs_owner ON import_jobs (owner)",
+        "CREATE INDEX idx_import_jobs_retencao ON import_jobs (retencao_ate)"
+      ]
+    },
+    {
+      "name": "import_rows",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && owner = @request.auth.id",
+        "view": "@request.auth.id != '' && owner = @request.auth.id",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != '' && owner = @request.auth.id",
+        "delete": "@request.auth.id != '' && owner = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "job_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "import_jobs"
+        },
+        {
+          "name": "dados",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "confianca",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["exata", "provavel", "desconhecida"]
+        },
+        {
+          "name": "classificacao",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["identificada", "revisao", "duplicidade", "conflito", "insuficiente"]
+        },
+        {
+          "name": "confirmado",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_import_rows_job ON import_rows (job_id)",
+        "CREATE INDEX idx_import_rows_owner ON import_rows (owner)"
+      ]
+    },
+    {
+      "name": "import_settings",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != '' && owner = @request.auth.id",
+        "view": "@request.auth.id != '' && owner = @request.auth.id",
+        "create": "@request.auth.id != ''",
+        "update": "@request.auth.id != '' && owner = @request.auth.id",
+        "delete": "@request.auth.id != '' && owner = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "nome_completo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "variacoes",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX idx_import_settings_owner ON import_settings (owner)"]
+    },
+    {
+      "name": "substitutos",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\" && owner = @request.auth.id",
+        "view": "@request.auth.id != \"\" && owner = @request.auth.id",
+        "create": "@request.auth.id != \"\" && @request.body.owner = @request.auth.id",
+        "update": "@request.auth.id != \"\" && owner = @request.auth.id",
+        "delete": "@request.auth.id != \"\" && owner = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "apelido",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "telefone",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "pix_chave",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "pix_tipo",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["CPF", "CNPJ", "telefone", "e-mail", "aleatoria"]
+        },
+        {
+          "name": "pix_beneficiario",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "favorito",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "ativo",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE INDEX idx_substitutos_owner ON substitutos (owner)"]
+    },
+    {
+      "name": "repasses",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\" && owner = @request.auth.id",
+        "view": "@request.auth.id != \"\" && owner = @request.auth.id",
+        "create": "@request.auth.id != \"\" && @request.body.owner = @request.auth.id",
+        "update": "@request.auth.id != \"\" && owner = @request.auth.id",
+        "delete": "@request.auth.id != \"\" && owner = @request.auth.id"
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "shift_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "shifts"
+        },
+        {
+          "name": "substituto_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "substitutos"
+        },
+        {
+          "name": "cedido_para_nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "modalidade",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["A", "B"]
+        },
+        {
+          "name": "valor_combinado",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "obs",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": false,
+          "system": false,
+          "selectValues": ["ativo", "cancelado"]
+        },
+        {
+          "name": "shift_status_anterior",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "cancelado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_repasses_owner ON repasses (owner)",
+        "CREATE INDEX idx_repasses_shift ON repasses (shift_id)",
+        "CREATE UNIQUE INDEX idx_repasses_ativo_unico ON repasses (shift_id) WHERE status = 'ativo'"
+      ]
+    },
+    {
+      "name": "repasse_pagamentos",
+      "type": "base",
+      "apiRules": {
+        "list": "@request.auth.id != \"\" && owner = @request.auth.id",
+        "view": "@request.auth.id != \"\" && owner = @request.auth.id",
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "repasse_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "repasses"
+        },
+        {
+          "name": "substituto_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "substitutos"
+        },
+        {
+          "name": "valor_pago",
+          "type": "number",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "data_pagamento",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "comprovante",
+          "type": "file",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "obs",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "estornado",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "estornado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "estorno_motivo",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX idx_repasse_pagamentos_owner_repasse ON repasse_pagamentos (owner, repasse_id)",
+        "CREATE UNIQUE INDEX idx_repasse_pagamentos_unica ON repasse_pagamentos (repasse_id, valor_pago, data_pagamento) WHERE NOT estornado"
+      ]
+    },
+    {
+      "name": "beta_invites",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "nome",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "token_hash",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["pendente", "aceito", "revogado"]
+        },
+        {
+          "name": "expira_em",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "tentativas",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "aceito_por",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "aceito_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "revogado_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_beta_invites_token_hash ON beta_invites (token_hash)",
+        "CREATE INDEX idx_beta_invites_owner ON beta_invites (owner)",
+        "CREATE INDEX idx_beta_invites_email ON beta_invites (email)",
+        "CREATE INDEX idx_beta_invites_aceito_por ON beta_invites (aceito_por)"
+      ]
+    },
+    {
+      "name": "beta_feedback",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": "@request.auth.id != \"\" && owner = @request.auth.id",
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["problema", "sugestao", "duvida"]
+        },
+        {
+          "name": "tela",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "status",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["novo", "tratado"]
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": ["CREATE INDEX idx_beta_feedback_owner ON beta_feedback (owner)"]
+    },
+    {
+      "name": "galeno_propostas",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "owner",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "users"
+        },
+        {
+          "name": "codigo",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "tipo",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": [
+            "plantao_avulso",
+            "plantao_edicao",
+            "plantao_exclusao",
+            "lancamento_edicao",
+            "lancamento_criacao"
+          ]
+        },
+        {
+          "name": "estado",
+          "type": "select",
+          "required": true,
+          "system": false,
+          "selectValues": ["ativa", "confirmada", "expirada", "cancelada"]
+        },
+        {
+          "name": "dados_json",
+          "type": "json",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "chave_dedup",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "valida_ate",
+          "type": "date",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "conflito",
+          "type": "json",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "executada",
+          "type": "bool",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "executada_em",
+          "type": "date",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "shift_id",
+          "type": "relation",
+          "required": false,
+          "system": false,
+          "collectionRef": "shifts"
+        },
+        {
+          "name": "criado_via",
+          "type": "text",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "created",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate"]
+        },
+        {
+          "name": "updated",
+          "type": "autodate",
+          "required": false,
+          "system": false,
+          "autodateTriggers": ["onCreate", "onUpdate"]
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX idx_galeno_propostas_codigo ON galeno_propostas (codigo)",
+        "CREATE UNIQUE INDEX idx_galeno_propostas_dedup ON galeno_propostas (owner, chave_dedup) WHERE estado = \"ativa\"",
+        "CREATE INDEX idx_galeno_propostas_owner ON galeno_propostas (owner, created)"
       ]
     }
   ]
