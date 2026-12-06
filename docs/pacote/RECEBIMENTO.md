@@ -423,3 +423,61 @@ Método de recebimento: os três anexos vieram EMBUTIDOS na mensagem, sem URL de
 - Reenvio pelo usuário de 0003 e 0022 (fora de staging) com conteúdo literal íntegro e SHA256SUMS.
 - Reenvio de `galeno_ia_cofly_chat.pb.js` (fora de staging) e PRIMEIRO recebimento de `recurrences_generate.pb.js` — os 2 hooks que faltam para 31/31 (29 de 31 em staging após o lote 17).
 - Nenhuma instalação em `pocketbase/migrations/` ou `pocketbase/hooks/` foi autorizada em nenhum lote.
+
+## CONFERÊNCIA FINAL (pré-instalação)
+
+Conferência integral de `staging/pacote/` contra o MANIFESTO do pacote (`docs/pacote/MANIFESTO.txt`,
+fonte do commit `42cd6f5b61984a6cb095bcc393659d05c6bdaa50`), feita nesta rodada, SEM instalar nada.
+Resultado detalhado e inventário completo em `docs/pacote/CONFERENCIA_FINAL.md`; resumo abaixo.
+
+### Placar final de recebimento
+
+- Migrações em staging: **18 de 20** — `0004` a `0021`, ordinais consecutivos e sem lacunas.
+- Hooks em staging: **29 de 31**, todos com extensão `.pb.js`, sem duplicados.
+- Total em staging: **47 de 51 arquivos** do pacote.
+
+### Ausentes (4 arquivos)
+
+| Arquivo                           | Situação                                                                                |
+| --------------------------------- | --------------------------------------------------------------------------------------- |
+| `0003_create_core_collections.js` | recebido no primeiro envio, REMOVIDO após teste; NÃO está em staging — reenvio pendente |
+| `0022_schema_homologacao.js`      | recebido no primeiro envio, REMOVIDO após teste; NÃO está em staging — reenvio pendente |
+| `galeno_ia_cofly_chat.pb.js`      | recebido no primeiro envio, REMOVIDO após teste; NÃO está em staging — reenvio pendente |
+| `recurrences_generate.pb.js`      | NUNCA recebido em nenhum lote (08–17) — primeiro recebimento pendente                   |
+
+### Duplicados e nomes divergentes
+
+- Duplicados: **nenhum** (29 hooks únicos, 18 migrações únicas).
+- Nomes divergentes do MANIFESTO: **nenhum** (todos os 47 arquivos batem byte a byte no nome).
+- Divergências de numeração INTERNA (comentários dos arquivos) já registradas lote a lote acima; não impedem a conferência, e a instalação continua sendo pelos nomes dos ARQUIVOS.
+
+### Integridade (grep de entidades HTML sobre staging/pacote inteiro)
+
+- Padrões grepados: `&gt;`, `&lt;`, `&amp;`, `&quot;`, `&#`.
+- Resultado: **zero ocorrências** sobre os 47 arquivos (18 migrações + 29 hooks).
+- Terminações coerentes já validadas lote a lote (ver seções de cada lote); nada de estranho encontrado nesta rodada que exigisse nova amostragem.
+
+### Estado do backend verificado nesta rodada
+
+- Identidade: `galeno-cofly-homolog-0a33a` (instância de homologação; produção não foi acessada).
+- Ledger de migrações aplicadas: **somente as 3 iniciais do template** — `updated_users` (aplicada), `0001_seed_admin` (aplicada), `0002_remove_seed_admin` (aplicada). Nenhuma migração 0003–0022 aplicada.
+- `pocketbase/hooks/`: **vazio** (nenhum hook instalado).
+- `pocketbase/migrations/`: só `0001_seed_admin.js` e `0002_remove_seed_admin.js` (migração base `updated_users` faz parte do template/instância).
+- `COFLY_API_KEY`: **presente** na lista de segredos do servidor (apenas o nome foi verificado; valor nunca lido).
+
+### IMPEDIMENTOS para a instalação
+
+A instalação segue PROIBIDA até que os 4 arquivos ausentes sejam reenviados/recebidos com conteúdo literal íntegro (protocolo do projeto, que veda reconstruir código a partir de trechos):
+
+1. `0003_create_core_collections.js` — sem ela, nenhuma das coleções-base do pacote existe; instalar 0004–0021 sobre o backend atual falharia (as demais migrações presumem coleções criadas em 0003).
+2. `0022_schema_homologacao.js` — fecha a sequência do pacote; sem ela a instalação ficaria pela metade.
+3. `galeno_ia_cofly_chat.pb.js` — hook principal do chat do Galeno IA, citado como rota central pelos demais hooks do mesmo módulo; sem ele o módulo IA fica incompleto.
+4. `recurrences_generate.pb.js` — nunca recebido; sem ele o módulo de recorrências fica sem a rota de geração registrada no MANIFESTO.
+
+Instalar com a lista incompleta exigiria reconstruir código, o que é proibido pelo protocolo. Próximo passo: reenvio dos 4 arquivos, depois nova conferência e só então autorização explícita do usuário para instalar.
+
+### Arquivos desta rodada
+
+- `docs/pacote/CONFERENCIA_FINAL.md` (novo): inventário completo, um a um, das 20 migrações e 31 hooks com status.
+- `docs/pacote/ROLLBACK.md` (novo): procedimento de recuperação do laboratório.
+- Nada instalado, nada aplicado, nada publicado; `pocketbase/` intocado.
