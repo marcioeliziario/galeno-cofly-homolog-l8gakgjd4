@@ -1,29 +1,34 @@
 # Homologação Funcional — Galeno Cofly (Fase 5)
 
 Backend PocketBase: `galeno-cofly-homolog-0a33a` (URL pública do painel: https://galeno-cofly-homolog-0a33a.shrd01.internal.goskip.dev)
-Rodada 0.0.39 — **Etapas 1, 2 e 3 apenas**. Etapa 4 (Cofly real) e Etapa 5 (crons/CORS) NÃO executadas nesta rodada.
+Rodada 0.0.41 — contas sintéticas A/B **confirmadas** (criadas pelo usuário no painel, Etapa 1 concluída); Etapas 2–3 (testes com token e seed) e 4–5 permanecem pendentes de execução via §5 — o ambiente do agente segue sem POST (seção 0).
 
-Autoinscrição pública: **desativada (mantida)** — regra `create` da coleção `users` é `null` (leitura viva do schema em 2026-12-06; o único caminho de criação de conta no pacote é o convite beta, também suspenso por `beta_suspenso` em app_config). Nenhuma senha, token ou e-mail real identificável consta neste documento (contas referidas como "Conta A" e "Conta B").
+Autoinscrição pública: **desativada — reconfirmada em 2026-12-06 (0.0.41)** — regra `create` da coleção `users` é `null` (leitura viva do schema; leitura viva dos dados: exatamente 2 usuários, ambos criados pelo painel administrativo). O único caminho de criação de conta no pacote é o convite beta, suspenso por `beta_suspenso` em app_config. Nenhuma senha, token ou e-mail real identificável consta neste documento (contas referidas como "Conta A" e "Conta B").
 
 ---
 
 ## 0. Método e limitação declarada
 
-O agente desta rodada **não dispõe de ferramenta HTTP POST** (nem de criação de usuários/registros via API): a leitura de dados viva (`db_query`) é read-only e os POSTs de teste não puderam ser disparados. O que estava ao alcance foi executado e registrado; o que exige POST/cadastro segue como **pendente** com o roteiro exato de execução (seção 5).
+O agente desta rodada **não dispõe de ferramenta HTTP POST** (reconfirmado na 0.0.41: nem db_query, nem os conectores do ambiente fazem POST; POSTs devolvem "unsupported request method"): a leitura de dados viva (`db_query`) é read-only e os POSTs de teste não puderam ser disparados. O que estava ao alcance foi executado e registrado (confirmação das contas, crons, schemas vivos das coleções para o roteiro); o que exige POST/cadastro segue como **pendente** com o roteiro exato de execução (seção 5).
 
 Consequência: nenhum teste marcado "aprovado" abaixo depende de suposição — os aprovados são verificações estruturais/código e leituras vivas; os funcionais com token ficam pendentes com procedimento pronto.
 
 ---
 
-## 1. Contas sintéticas (Etapa 1)
+## 1. Contas sintéticas (Etapa 1) — CONFIRMADAS (0.0.41)
 
-| Item                                     | Resultado                                                                                             |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Criação das contas A e B pela ferramenta | **Pendente** — sem ferramenta de criação (read-only). Roteiro manual na seção 5.1                     |
-| Estado da coleção users na leitura viva  | 0 registros (base limpa, nenhuma conta pré-existente)                                                 |
-| Autoinscrição pública                    | Mantida desativada (nenhuma rota pública de signup no pacote; fluxo de entrada é só por convite beta) |
+Criadas pelo usuário no painel administrativo e conferidas por leitura viva (`db_query users`) em 2026-12-06:
 
-Requisitos a cumprir no cadastro manual: duas contas comuns (coleção `users`), dados fictícios, senhas **diferentes** entre si, nunca registradas em arquivo/log/commit.
+| Item                    | Resultado                                                                                                |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| Conta A                 | `id=yrntrls2nf7in8g`, e-mail `homolog-a@example.invalid` (fictício), name "Homologação A", verified=true |
+| Conta B                 | `id=1etbxv6et5vdrd5`, e-mail `homolog-b@example.invalid` (fictício), name "Homologação B", verified=true |
+| Criação                 | POST /api/collections/users/records → 200 nos logs do backend (11:02 e 11:03 UTC, via painel)            |
+| Estado da coleção users | exatamente 2 registros (as duas contas sintéticas; nenhuma outra conta)                                  |
+| Autoinscrição pública   | **desativada** — regra `create` de `users` é `null` (reconfirmada 0.0.41); convite beta suspenso         |
+| Senhas                  | definidas pelo usuário no painel; **nunca registradas** em arquivo, log ou commit                        |
+
+⚠️ Ids usados nos placeholders `<id-A>` / `<id-B>` do roteiro §5.
 
 ---
 
@@ -84,19 +89,20 @@ Nota (Etapa 4/2e): a rota `POST /backend/v1/galeno-ia/cofly/chat` foi PREPARADA 
 
 ---
 
-## 3. Dados sintéticos (Etapa 3) — PENDENTE (depende das contas)
+## 3. Dados sintéticos (Etapa 3) — PENDENTE (contas existem; criação exige POST, indisponível ao agente)
 
-Nada foi criado: sem contas não há token, e a criação via API autenticada é pré-requisito declarado da própria etapa. Cabeçalho de registro (a preencher na execução, seção 5.3):
+As contas existem (seção 1), mas a criação de registros de negócio exige POST autenticado — indisponível ao agente (seção 0). **Zero registros de negócio na leitura viva de 0.0.41** (`db_query`: shifts, places, entries, goals, recurrences, cashflow_items = 0 linhas). Cabeçalho de registro (a preencher na execução, seção 5.3):
 
-| Coleção                                                   | Registros previstos (Contas A e B)                |
-| --------------------------------------------------------- | ------------------------------------------------- |
-| places                                                    | 2 por conta (nomes genéricos "Local Homolog 1/2") |
-| categories                                                | usar as semeadas por convite ou 2 genéricas       |
-| shifts                                                    | 3 realizados/pagos + 2 agendados                  |
-| entries                                                   | 2 receitas + 2 despesas                           |
-| goals + goal_movements                                    | 1 meta com 1 aporte                               |
-| cashflow_recurrences + cashflow_items + cashflow_payments | 1 série + 2 itens + 1 pagamento                   |
-| recurrences                                               | 1 semanal ativa                                   |
+| Coleção                                                   | Registros previstos (Contas A e B)                | Executado | ids criados |
+| --------------------------------------------------------- | ------------------------------------------------- | --------- | ----------- |
+| places                                                    | 2 por conta (nomes genéricos "Local Homolog 1/2") | pendente  | —           |
+| categories                                                | 2 genéricas por conta ("Consulta", "Exame")       | pendente  | —           |
+| shifts                                                    | 3 realizados/pagos + 2 agendados                  | pendente  | —           |
+| entries                                                   | 2 receitas + 2 despesas                           | pendente  | —           |
+| goals + goal_movements                                    | 1 meta com 1 aporte                               | pendente  | —           |
+| cashflow_recurrences + cashflow_items + cashflow_payments | 1 série + 2 itens + 1 pagamento                   | pendente  | —           |
+| compromissos + compromissos_serie                         | 1 compromisso simples + 1 série                   | pendente  | —           |
+| recurrences                                               | 1 semanal ativa                                   | pendente  | —           |
 
 Regra: nenhum dado real/PII; ids e nomes genéricos anotados aqui para comparação na Etapa 4.
 
@@ -126,6 +132,9 @@ Painel Skip Cloud → instância `galeno-cofly-homolog-0a33a` → Collections �
 Nomes fictícios sugeridos: "Conta A" e "Conta B".
 
 ### 5.2 Testes de segurança (Etapa 2a–2d)
+
+> Nota 0.0.40: ajuste os corpos ao schema vivo — `entries` usa `category_id` (não `categoria_id`), `goals` usa `nome` (não `titulo`), `recurrences` usa `inicio`/`fim`/`dias_semana` (JSON de números 0–6)/`intervalo` (não `titulo`/`dia_semana`).
+> Crons: consultado o histórico de execução em 2026-12-06 (rodada 0.0.40) — **nenhum ciclo registrado** nos logs de crons (a janela de logs cobre apenas o passado recente). Confirmar novamente logo após o próximo 00:10 (recurrences-generate) e 00:20 (compromissos-serie-generate) UTC: `list_logs(source=crons)` deve mostrar entradas com status `ok` para os dois jobs.
 
 ```bash
 # login (esperado 200) —Conta A e Conta B
@@ -190,24 +199,80 @@ curl -s -X POST https://<host>/backend/v1/cashflow/<item-A>/pagar \
   -H "Authorization: $TOKEN_A" -H 'Content-Type: application/json' \
   -d '{"valor":500,"data_efetiva":"2026-12-05","key":"homolog-k1"}'
 
+# compromissos: 1 simples + 1 série (gera via cron no próximo ciclo; conferir compromissos_serie)
+curl -s -X POST https://<host>/api/collections/compromissos/records \
+  -H "Authorization: $TOKEN_A" -H 'Content-Type: application/json' \
+  -d '{"owner":"<id-A>","titulo":"Consulta Homolog","data":"2026-12-15","hora":"09:00","tipo":"consulta"}'
+curl -s -X POST https://<host>/api/collections/compromissos_serie/records \
+  -H "Authorization: $TOKEN_A" -H 'Content-Type: application/json' \
+  -d '{"owner":"<id-A>","titulo":"Serie Homolog","inicio":"2026-12-07","fim":"2027-01-31","dias_semana":[1,3],"ativo":true}'
+# (ajustar nomes de campos ao schema vivo antes de disparar)
+
 # recurrences (plantões recorrentes)
 curl -s -X POST https://<host>/api/collections/recurrences/records \
   -H "Authorization: $TOKEN_A" -H 'Content-Type: application/json' \
-  -d '{"owner":"<id-A>","place_id":"<place-A>","titulo":"Recorrência Homolog","dia_semana":1,"hora_inicio":"08:00","hora_fim":"12:00","valor":400,"ativo":true}'
+ -d '{"owner":"<id-A>","place_id":"<place-A>","category_id":"<cat-A>","inicio":"2026-12-07","fim":"2027-03-31","dias_semana":[1,3],"intervalo":1,"hora_inicio":"08:00","hora_fim":"12:00","horas":4,"valor":400,"ativo":true,"tipo":"semanal"}'
 ```
 
-Repetir o essencial com TOKEN_B (1 place, 1 shift, 1 entry) para o teste de isolamento (2b). Registrar ids/nomes genéricos na tabela da seção 3 e conferir os nomes de campos reais no `db_show_schema` antes de disparar (o roteiro acima usa os campos principais; ajuste o que o schema pedir).
+Repetir o essencial com TOKEN_B (1 place, 1 shift, 1 entry, 1 compromisso, 1 meta) para os testes de isolamento (2b, grupo 1 do §5.5 e teste 12). Registrar ids/nomes genéricos na tabela da seção 3 e conferir os nomes de campos reais no `db_show_schema` antes de disparar (o roteiro acima usa os campos principais; ajuste o que o schema pedir).
 
----
+### 5.5 Os 12 testes da Cofly (ordem de execução, Etapa 4)
+
+Rodar TODOS autenticados, em pequenos grupos (3–4 por vez), após o seed do §5.3. Placeholders: `TOKEN_A`/`TOKEN_B` (do login do §5.2), `<id-A>`/`<id-B>` (ids das contas, §1), `<shift-A*>`/`<place-A*>`/`<goal-A>`/`<item-A>` = ids criados no seed da Conta A; `<rec-A>` = id da recorrência criada. Comparações esperadas usam os registros sintéticos do §5.3. Registrar HTTP e resposta de cada um na seção 3/6.
+
+**Grupo 1 — autenticação e isolamento:**
+
+| #   | Teste                        | Comando (curl)                                                                                     | Esperado (comparação com o seed)                                |
+| --- | ---------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 1   | Login Conta A                | `POST /api/collections/users/auth-with-password` `{"identity":"<email-A>","password":"<senha-A>"}` | 200 + `token` (não registrar o token)                           |
+| 2   | Login Conta B                | idem com credenciais de B                                                                          | 200 + `token`                                                   |
+| 3   | Isolamento de lista          | `GET /api/collections/shifts/records` com `Authorization: TOKEN_B`                                 | 200; **somente** os 5 shifts de B; nenhum `<shift-A*>` na lista |
+| 4   | Isolamento de leitura por id | `GET /api/collections/shifts/records/<shift-A1>` com TOKEN_B                                       | 404 (ou 403)                                                    |
+| 5   | Isolamento de escrita por id | `PATCH /api/collections/shifts/records/<shift-A1>` com TOKEN_B, `{"valor":1}`                      | 403 (ou 404); shift-A1 permanece com valor original             |
+
+**Grupo 2 — guardas de rota e escrita sem confirmação:**
+
+| #   | Teste                                 | Comando                                                                                                                                           | Esperado                                                                                                                                        |
+| --- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 6   | POST sem token nas rotas privadas     | repetir os 5 POSTs sem token do §5.2 (`cofly/chat`, `goals/{id}/movements`, `shifts/{id}/ceder`, `cashflow/{id}/pagar`, `repasses/{id}/desfazer`) | 401 em todas; nenhuma gravação                                                                                                                  |
+| 7   | Cofly chat (texto sintético, Conta A) | `POST /backend/v1/galeno-ia/cofly/chat` com TOKEN_A, `{"mensagem":"quero registrar um plantão no Local Homolog 1, 08:00-12:00, R$ 400"}`          | 200 com JSON de ação (ex.: `criar_plantao`); **nenhum** registro em `shifts` nem `galeno_propostas` ainda                                       |
+| 8   | Preparar proposta (Conta A)           | `POST /backend/v1/galeno-ia/preparar-proposta` com TOKEN_A usando os dados do passo 7                                                             | 200 com `proposta.id`, `proposta.codigo`, `executada=false`; conferir: `shifts` continua sem o registro; `galeno_propostas` com 1 linha `ativa` |
+| 9   | Gravação só na confirmação            | `POST /backend/v1/galeno-ia/confirmar-proposta` com TOKEN_A `{"codigo":"<proposta.codigo>"}`                                                      | 200; agora `shifts` ganha 1 registro com os dados da proposta (data/hora/valor = proposta)                                                      |
+
+**Grupo 3 — confirmação: estados, duplicidade e isolamento:**
+
+| #   | Teste                                             | Comando                                                                                              | Esperado                                                                                   |
+| --- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| 10  | Confirmação repetida/expirada                     | repetir o passo 9 com o mesmo `codigo`                                                               | 400/403 (bloqueado); `shifts` permanece com exatamente 1 novo registro (uma única mutação) |
+| 11  | Isolamento de proposta (B confirma proposta de A) | `POST /backend/v1/galeno-ia/confirmar-proposta` com TOKEN_B, código de A                             | 403/404 (dono errado); nenhuma mutação em B                                                |
+| 12  | Financeiro cruzado entre contas                   | com TOKEN_B: `POST /backend/v1/cashflow/<item-A>/pagar` e `POST /backend/v1/shifts/<shift-A2>/ceder` | 400/403 em ambas; `cashflow_payments` e `shifts` de A intocados                            |
+
+**Placa de resultado (preencher após execução):**
+
+| #    | HTTP obtido | OK/Desvio | Observação |
+| ---- | ----------- | --------- | ---------- |
+| 1–12 | —           | pendente  | —          |
+
+## Critério de encerramento do grupo: 12/12 com HTTP registrado; qualquer desvio do esperado vira linha na seção 6 com o erro exato.
 
 ### 5.4 Cofly sem chamada externa nesta rodada
 
-A rota `POST /backend/v1/galeno-ia/cofly/chat` NÃO foi chamada nesta rodada (Etapa 4 proibida). O teste dela sem a chave (seção 2e) é seguro: 503 sem gravação. Na Etapa 4, com a chave ativa, a sequência de proposta (200 + JSON de ação) → `preparar-proposta` (200, proposta) → `confirmar-proposta` (200, shift) é o roteiro do teste end-to-end.
+A rota `POST /backend/v1/galeno-ia/cofly/chat` NÃO foi chamada nestas rodadas (Etapa 4 ainda não autorizada/executada). O teste dela sem a chave (seção 2e) é seguro: 503 sem gravação. Na Etapa 4, com a chave ativa, a sequência de proposta (200 + JSON de ação) → `preparar-proposta` (200, proposta) → `confirmar-proposta` (200, shift) é o roteiro do teste end-to-end (§5.5, testes 7–12).
+
+### 5.6 Crons — verificação de execução (0.0.41)
+
+| Job                         | Agendamento  | Estado (list_scheduled_jobs, 0.0.41) | Ciclos no histórico |
+| --------------------------- | ------------ | ------------------------------------ | ------------------- |
+| recurrences-generate        | `10 0 * * *` | RUNNING, não pausado                 | nenhum registrado   |
+| compromissos-serie-generate | `20 0 * * *` | RUNNING, não pausado                 | nenhum registrado   |
+
+A janela de logs de crons lida nesta rodada **não cobre nenhuma execução** (nenhum 00:10/00:20 UTC transcorrido dentro da retenção). Condição de acompanhamento (Etapa 5): logo após o próximo 00:10 e 00:20 UTC, `list_logs(source=crons)` deve registrar os dois jobs com status `ok`; qualquer `failed` com o erro vira linha na seção 6.
 
 ## 6. Pendente para próximas rodadas
 
-- **Etapa 4 (NÃO executada nesta rodada, conforme instruído):** testes reais da Cofly — chat, proposta end-to-end (preparar → confirmar) com a API externa. Nenhuma chamada à Cofly foi feita.
-- **Etapa 5:** validação dos crons (execuções nos logs após 00:10/00:20 UTC) e CORS (Origin + OPTIONS para frontend externo).
-- Execução dos POSTs de segurança e seed sintético conforme seção 5.
-- Rota `/backend/v1/galeno-ia/cofly/chat` preparada para Etapa 4: comportamento sem `COFLY_API_KEY` (503 sem gravação) já documentado; teste com a chave ativa (chamada real à API externa) fica para a Etapa 4.
-- Modelo Cofly confirmado: `cofly_modelo_preferencial` = `claude-sonnet-4-5` (linha id `k0st1pswfm0uv64` em app_config, leitura viva nesta rodada).
+- **ONDE ESTA RODADA PAROU (0.0.41):** contas A/B CONFIRMADAS por leitura viva (ids no §1), autoinscrição desativada reconfirmada (regra `create` nula, 2 usuários no total), base de negócio ainda 0 registros, crons RUNNING sem ciclo na janela de logs (§5.6), ambiente do agente sem POST (§0) — execução segue pelo roteiro §5.2 (login + 401s + isolamento) → §5.3 (seed A e B) → §5.5 (os 12 testes, grupos 1–3), preenchendo a placa de resultado e a tabela do §3.
+- **Etapa 4 (NÃO executada, permanece o gate):** testes reais da Cofly — chat, proposta end-to-end (preparar → confirmar) com a API externa. Nenhuma chamada à Cofly foi feita pelo agente.
+- **Etapa 5:** validação dos crons (§5.6 — primeiro ciclo após 00:10/00:20 UTC) e CORS (Origin + OPTIONS para frontend externo).
+- Creds nunca expostas: senhas/tokens das contas não constam em nenhum arquivo, log ou commit; o roteiro usa placeholders.
+- Rota `/backend/v1/galeno-ia/cofly/chat` preparada: comportamento sem `COFLY_API_KEY` (503 sem gravação) documentado; teste com a chave ativa fica para a Etapa 4.
+- Modelo Cofly confirmado: `cofly_modelo_preferencial` = `claude-sonnet-4-5` (app_config, leitura viva 0.0.41).
