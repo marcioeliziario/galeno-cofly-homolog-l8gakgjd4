@@ -43,6 +43,22 @@ Verificação feita sobre os bytes gravados em staging (grep de entidades HTML: 
 - Migrações recebidas em staging: 0004, 0005, 0006, 0007, 0008, 0009.
 - Pendentes: 0003 (recebida anteriormente, fora de staging), 0010–0021, e os 31 hooks `.pb.js`.
 
+## Lote 04/17
+
+| Arquivo (staging)                                | Migração (conteúdo)                                                 | Linhas gravadas | Escape HTML (`&gt; &lt; &amp; &quot; &#`) | Truncamento                                                                             | Situação            |
+| ------------------------------------------------ | ------------------------------------------------------------------- | --------------- | ----------------------------------------- | --------------------------------------------------------------------------------------- | ------------------- |
+| `staging/pacote/migracoes/0010_compromissos.js`  | "0012" (compromissos: campos em cashflow_items + cashflow_payments) | 207 linhas      | zero ocorrências                          | íntegro: `migrate(` fecha com `)` após a down que remove campos e coleção               | recebido em staging |
+| `staging/pacote/migracoes/0011_classificacao.js` | "0013" (entries.classificacao + categories.classificacao_padrao)    | 56 linhas       | zero ocorrências                          | íntegro: termina fechando o `migrate()` com a down dos dois campos                      | recebido em staging |
+| `staging/pacote/migracoes/0012_places_cores.js`  | "0014" (cores fixas nos 4 places-alvo, v0.0.42)                     | 40 linhas       | zero ocorrências                          | íntegro: termina fechando o `migrate()` com a down que limpa as cores dos 4 places-alvo | recebido em staging |
+
+Verificação feita sobre os bytes gravados em staging (grep de entidades HTML no diretório: zero ocorrências). Os anexos temporários em `src/assets/` foram removidos após a gravação; não houve comparação byte a byte com o anexo original.
+
+### Divergências de ordinal (não corrigidas; instalação pelos nomes de arquivo)
+
+- `0010_compromissos.js` se intitula "Migração 0012" no comentário do topo e no `console.log`. O arquivo é 0010.
+- `0011_classificacao.js` se intitula "Migração 0013" no comentário do topo e no `console.log`. O arquivo é 0011.
+- `0012_places_cores.js` se intitula "migration 0014" (v0.0.42) no comentário do topo. O arquivo é 0012.
+
 ## Arquivos de referência recebidos anteriormente (não estão em staging)
 
 | Arquivo                           | Situação                                                                     |
@@ -51,7 +67,15 @@ Verificação feita sobre os bytes gravados em staging (grep de entidades HTML: 
 | `0022_schema_homologacao.js`      | recebido anteriormente, verificado em run anterior; não está em staging      |
 | `galeno_ia_cofly_chat.pb.js`      | hook recebido anteriormente, verificado em run anterior; não está em staging |
 
+## Placar após o lote 04
+
+- Migrações recebidas em staging: 0004, 0005, 0006, 0007, 0008, 0009, 0010, 0011, 0012 (9 arquivos).
+- Migrações recebidas anteriormente, fora de staging: 0003 e 0022 (ainda precisam ser reenviadas pelo usuário com conteúdo literal íntegro e SHA256SUMS).
+- Pendentes de recebimento: 0013–0021 (9 migrações) e os 31 hooks `.pb.js`.
+- Meta: 20 migrações (0003–0022) + 31 hooks `.pb.js`. Migrações recebidas em staging: 9 de 20 (0003 e 0022 ainda não contam, pois precisam ser reenviadas com conteúdo literal). Hooks recebidos: 0 de 31.
+
 ## Pendências
 
-- Lotes seguintes (migrações 0010–0022 e os 31 hooks `.pb.js`) ainda não recebidos.
+- Lotes seguintes (migrações 0013–0021 e os 31 hooks `.pb.js`) ainda não recebidos.
+- Reenvio pelo usuário de 0003 e 0022 (fora de staging) com conteúdo literal.
 - Nenhuma instalação em `pocketbase/migrations/` ou `pocketbase/hooks/` foi autorizada neste lote.
