@@ -383,8 +383,43 @@ Método de recebimento: os três anexos vieram EMBUTIDOS na mensagem, sem URL de
 - Hooks em staging: 26 de 31 (`beta_invites.pb.js`, `cashflow_pagar.pb.js`, `compromissos_serie.pb.js`, `feedback.pb.js`, `galeno_ia.pb.js`, `galeno_ia_confirmar.pb.js`, `galeno_ia_consultas_financeiras.pb.js`, `galeno_ia_edicao_lancamentos.pb.js`, `galeno_ia_imagem.pb.js`, `galeno_ia_importacao.pb.js`, `galeno_ia_lancamentos.pb.js`, `galeno_ia_operacional.pb.js`, `galeno_ia_tools.pb.js`, `galeno_whatsapp.pb.js`, `goal_movements.pb.js`, `importacoes.pb.js`, `owner_guard.pb.js`, `recurrences_generate_ciclo.pb.js`, `recurrences_generate_manual.pb.js`, `recurrences_sync.pb.js`, `repasse_desfazer.pb.js`, `repasse_pagamentos.pb.js`, `shift_antidup.pb.js`, `shift_ceder.pb.js`, `shift_gestao.pb.js`, `shift_receber.pb.js`). Faltam 5 hooks, incluindo `galeno_ia_cofly_chat.pb.js` (recebido anteriormente, fora de staging, precisa de reenvio).
 - `pocketbase/migrations/` e `pocketbase/hooks/` permanecem intocados; nenhuma migração aplicada, nenhum hook instalado, nada publicado.
 
+## Lote 17/17
+
+Décimo e último lote com hooks `.pb.js` (fechamento do recebimento dos hooks), recebido como anexos EMBUTIDOS da mensagem atual (SEM URLs de armazenamento — mesmo caso dos lotes 15 e 16): salvos via `save_uploaded_assets` em `src/assets/` e copiados para `staging/pacote/hooks/` com os nomes originais do pacote (sufixos aleatórios e extensão `.txt` removidos). Este lote NÃO TEM migrações. Nada foi instalado em `pocketbase/hooks/`.
+
+| Arquivo (staging)                               | Conteúdo                                                                                                                                                                                                                                                                                               | Linhas gravadas | Escape HTML (`&gt; &lt; &amp; &quot; &#`) | Truncamento                                                                                                                                        | Situação            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `staging/pacote/hooks/shift_status_guard.pb.js` | Proteção de coerência status × recebimento em shifts (v0.0.26): `onRecordUpdate` em `shifts` bloqueando enfraquecimento de recebimento (sair de 'pago', perder entry_id/pago_em), marcação 'cedido' somente com repasse ativo (via e.app/txApp, v0.0.78) e entry_id gerenciado só por receber/cancelar | 139 linhas      | zero ocorrências                          | íntegro: termina fechando o `onRecordUpdate` de 'shifts' com `e.next()` e `}, 'shifts')`                                                           | recebido em staging |
+| `staging/pacote/hooks/shift_vincular.pb.js`     | Vínculo plantão ↔ meta (Planejamento da Reserva v0.0.5): GET `/backend/v1/shifts/{id}/goal` e POST `/backend/v1/shifts/{id}/vincular-goal` (o DELETE desvincular é o POST com `goal_id` vazio); não cria movimento nem muda status                                                                     | 91 linhas       | zero ocorrências                          | íntegro: termina fechando o `routerAdd` do POST `/backend/v1/shifts/{id}/vincular-goal` com o JSON `success:true`/`message`                        | recebido em staging |
+| `staging/pacote/hooks/shifts_duplicates.pb.js`  | Revisão de duplicatas de plantões: GET `/backend/v1/shifts/duplicates` (grupos por owner + local + data + hora_inicio, somente leitura) e POST `/backend/v1/shifts/consolidate` (confirmação `CONSOLIDAR`; exclui só não protegidos)                                                                   | 187 linhas      | zero ocorrências                          | íntegro: termina fechando o `routerAdd` do POST `/backend/v1/shifts/consolidate` com o JSON `success:true`/`keep_id`/`removed`/`skipped`/`message` | recebido em staging |
+
+Verificação feita sobre os bytes gravados em staging: grep de `&gt; &lt; &amp; &quot; &#` em cada um dos três arquivos retornou zero ocorrências; `=>`, `&&`, `<` e `>` aparecem literais (ex.: `onRecordUpdate((e) => {`, `"shift_id = {:sid} && status = 'ativo'"`, `list.length < 2`, `destino > 0 ? destino : ...`). Os anexos temporários em `src/assets/` foram removidos após a gravação. Não houve comparação byte a byte com o anexo original, pois o temporário é removido.
+
+Método de recebimento: os três anexos vieram EMBUTIDOS na mensagem, sem URL de armazenamento — `save_uploaded_assets` salvou os três normalmente (cópia literal, sem reconstrução a partir do texto do chat), como já provado nos lotes 15 e 16.
+
+### Divergências de numeração interna (não corrigidas; nomes de arquivo como referência)
+
+- `shift_status_guard.pb.js` cita "v0.0.26" no comentário do topo, o caso real dxyxvm9qbwc7rv2 (lançamento g1zixot1mjydsdy) e os marcadores internos v0.0.68 e v0.0.76 (marcação 'cedido' só com repasse ativo) e v0.0.78 (leitura do repasse pelo txApp `e.app`, homologação v0.0.77 — C1/C14 → 400 em cascata). Não há ordinal de migração.
+- `shift_vincular.pb.js` cita "Planejamento da Reserva v0.0.5" no comentário do topo (a mesma versão citada por `goal_movements.pb.js`). Não há ordinal de migração.
+- `shifts_duplicates.pb.js` não cita versão nem ordinal de migração; referencia o frontend com confirmação em modal e os campos `recurrence_id`/`entry_id`/`pago_em`.
+- Os comentários internos não alteram a ordem nem o destino de instalação: a instalação futura de hooks segue os nomes dos ARQUIVOS, com conteúdo literal.
+
+### Identificação do 31º hook pendente (via MANIFESTO)
+
+- O MANIFESTO do pacote (`docs/pacote/MANIFESTO.txt`; a tarefa cita "MANIFESTO-e6c9f.txt", que não existe na árvore — o manifesto recebido é `MANIFESTO.txt`) lista 31 hooks em `pocketbase/hooks/`.
+- Conferidos os 29 hooks em staging após este lote, os que NÃO estão em staging são exatamente 2:
+  1. `galeno_ia_cofly_chat.pb.js` — recebido anteriormente, fora de staging (reenvio pendente);
+  2. **`recurrences_generate.pb.js` — NUNCA recebido em nenhum lote (08–17); é o 31º hook pendente de primeiro recebimento.**
+
+### Placar após o lote 17 (fechamento)
+
+- Migrações em staging: 0004 a 0021 (18 arquivos) de 20 (meta 0003–0022). Faltam reenvio de 0003 e 0022 (fora de staging, com conteúdo literal íntegro e SHA256SUMS).
+- Hooks em staging: **29 de 31** (`beta_invites.pb.js`, `cashflow_pagar.pb.js`, `compromissos_serie.pb.js`, `feedback.pb.js`, `galeno_ia.pb.js`, `galeno_ia_confirmar.pb.js`, `galeno_ia_consultas_financeiras.pb.js`, `galeno_ia_edicao_lancamentos.pb.js`, `galeno_ia_imagem.pb.js`, `galeno_ia_importacao.pb.js`, `galeno_ia_lancamentos.pb.js`, `galeno_ia_operacional.pb.js`, `galeno_ia_tools.pb.js`, `galeno_whatsapp.pb.js`, `goal_movements.pb.js`, `importacoes.pb.js`, `owner_guard.pb.js`, `recurrences_generate_ciclo.pb.js`, `recurrences_generate_manual.pb.js`, `recurrences_sync.pb.js`, `repasse_desfazer.pb.js`, `repasse_pagamentos.pb.js`, `shift_antidup.pb.js`, `shift_ceder.pb.js`, `shift_gestao.pb.js`, `shift_receber.pb.js`, `shift_status_guard.pb.js`, `shift_vincular.pb.js`, `shifts_duplicates.pb.js`).
+- Faltam 2 hooks: `recurrences_generate.pb.js` (nunca recebido — identificado pelo MANIFESTO) e `galeno_ia_cofly_chat.pb.js` (recebido antes, fora de staging, precisa de reenvio).
+- `pocketbase/migrations/` e `pocketbase/hooks/` permanecem intocados; nenhuma migração aplicada, nenhum hook instalado, nada publicado.
+
 ## Pendências
 
 - Reenvio pelo usuário de 0003 e 0022 (fora de staging) com conteúdo literal íntegro e SHA256SUMS.
-- Lotes seguintes: 5 dos 31 hooks `.pb.js` ainda não recebidos (26 de 31 em staging após o lote 16), incluindo `galeno_ia_cofly_chat.pb.js` (fora de staging).
-- Nenhuma instalação em `pocketbase/migrations/` ou `pocketbase/hooks/` foi autorizada neste lote.
+- Reenvio de `galeno_ia_cofly_chat.pb.js` (fora de staging) e PRIMEIRO recebimento de `recurrences_generate.pb.js` — os 2 hooks que faltam para 31/31 (29 de 31 em staging após o lote 17).
+- Nenhuma instalação em `pocketbase/migrations/` ou `pocketbase/hooks/` foi autorizada em nenhum lote.
