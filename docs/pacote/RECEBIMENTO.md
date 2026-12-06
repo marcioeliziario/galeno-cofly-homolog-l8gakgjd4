@@ -273,8 +273,33 @@ Verificação feita sobre os bytes gravados em staging: grep de `&gt; &lt; &amp;
 - Hooks em staging: 15 de 31 (`beta_invites.pb.js`, `cashflow_pagar.pb.js`, `compromissos_serie.pb.js`, `feedback.pb.js`, `galeno_ia.pb.js`, `galeno_ia_confirmar.pb.js`, `galeno_ia_consultas_financeiras.pb.js`, `galeno_ia_edicao_lancamentos.pb.js`, `galeno_ia_imagem.pb.js`, `galeno_ia_importacao.pb.js`, `galeno_ia_lancamentos.pb.js`, `galeno_ia_operacional.pb.js`, `galeno_ia_tools.pb.js`, `galeno_whatsapp.pb.js`, `goal_movements.pb.js`). Faltam 16 hooks, incluindo `galeno_ia_cofly_chat.pb.js` (recebido anteriormente, fora de staging).
 - `pocketbase/migrations/` e `pocketbase/hooks/` permanecem intocados; nenhuma migração aplicada, nenhum hook instalado, nada publicado.
 
+## Lote 13/17
+
+Sexto lote com hooks `.pb.js`, recebido como anexos da mensagem atual (`save_uploaded_assets`). Continuam em `staging/pacote/hooks/`. Nada foi instalado em `pocketbase/hooks/`.
+
+| Arquivo (staging)                                       | Conteúdo                                                                                                                                                                                                                                                        | Linhas gravadas | Escape HTML (`&gt; &lt; &amp; &quot; &#`) | Truncamento                                                                              | Situação            |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------- |
+| `staging/pacote/hooks/importacoes.pb.js`                | Importador inteligente de escalas — Fase 2 (v0.0.59) / PDF espacial v0.0.160: POST `/backend/v1/imports` (multipart, extração determinística CSV/XLSX/PDF espacial; imagens sem OCR) e DELETE `/backend/v1/imports/{id}` (cancelamento com apagamento imediato) | 1244 linhas     | zero ocorrências                          | íntegro: termina fechando o `routerAdd` do DELETE com o JSON `success: true`/`message`   | recebido em staging |
+| `staging/pacote/hooks/owner_guard.pb.js`                | owner_guard v0.0.88: `onRecordCreateRequest`/`onRecordUpdateRequest` para 20 coleções com relation `owner` (fail-closed; superuser e saves internos passam)                                                                                                     | 116 linhas      | zero ocorrências                          | íntegro: termina fechando o loop `for` que registra os handlers para `GUARD_COLECOES[i]` | recebido em staging |
+| `staging/pacote/hooks/recurrences_generate_ciclo.pb.js` | Geração manual da escala por ciclo mensal de 4 semanas (v0.0.43; regra v0.0.123): POST `/backend/v1/recurrences/{id}/generate-ciclo` com dedup local+data+hora                                                                                                  | 164 linhas      | zero ocorrências                          | íntegro: termina fechando o `routerAdd` com o comentário sobre `requiereAuth`            | recebido em staging |
+
+Verificação feita sobre os bytes gravados em staging: grep de `&gt; &lt; &amp; &quot; &#` no diretório `staging/pacote/hooks/` retornou zero ocorrências (agora com 18 hooks); `=>`, `&&` e `<` aparecem literais (ex.: `(e) => {`, `'owner = {:owner} && ativo = true'`, `i < bytes.length`, `/// <reference path=...`). Os anexos temporários em `src/assets/` foram removidos após a gravação — incluindo os temporários herdados de rodadas anteriores (cópias de comparação dos lotes e `_probe_1600.txt`). Não houve comparação byte a byte com o anexo original, pois o temporário é removido.
+
+### Divergências de numeração interna (não corrigidas; nomes de arquivo como referência)
+
+- `importacoes.pb.js` cita "Fase 2 (v0.0.59)" e "PDF espacial v0.0.160" no comentário do topo, além de "lint de deploy v0.0.138", "pocketbase/pocketbase #6450", "QA real deste projeto, v0.0.143" e os hooks-fonte "importacoes_pdf_espacial.js" (parser espacial v0.0.160) e "importacoes_parser.js". Não há ordinal de migração.
+- `owner_guard.pb.js` se identifica como "v0.0.88" no comentário do topo e cita "lista v0.0.87" e schema gerado em 2026-11-19; referencia "shift_status_guard.js". Não há ordinal de migração.
+- `recurrences_generate_ciclo.pb.js` cita "v0.0.43" no comentário do topo, "regra v0.0.46" e o marcador inline "v0.0.123 — REGRA DEFINITIVA"; referencia "src/lib/ciclo-mensal.ts". Não há ordinal de migração.
+- Os comentários internos não alteram a ordem nem o destino de instalação: a instalação futura de hooks segue os nomes dos ARQUIVOS, com conteúdo literal.
+
+### Placar após o lote 13
+
+- Migrações em staging: 0004 a 0021 (18 arquivos) de 20 (meta 0003–0022). Faltam reenvio de 0003 e 0022 (fora de staging, com conteúdo literal íntegro e SHA256SUMS).
+- Hooks em staging: 18 de 31 (`beta_invites.pb.js`, `cashflow_pagar.pb.js`, `compromissos_serie.pb.js`, `feedback.pb.js`, `galeno_ia.pb.js`, `galeno_ia_confirmar.pb.js`, `galeno_ia_consultas_financeiras.pb.js`, `galeno_ia_edicao_lancamentos.pb.js`, `galeno_ia_imagem.pb.js`, `galeno_ia_importacao.pb.js`, `galeno_ia_lancamentos.pb.js`, `galeno_ia_operacional.pb.js`, `galeno_ia_tools.pb.js`, `galeno_whatsapp.pb.js`, `goal_movements.pb.js`, `importacoes.pb.js`, `owner_guard.pb.js`, `recurrences_generate_ciclo.pb.js`). Faltam 13 hooks, incluindo `galeno_ia_cofly_chat.pb.js` (recebido anteriormente, fora de staging).
+- `pocketbase/migrations/` e `pocketbase/hooks/` permanecem intocados; nenhuma migração aplicada, nenhum hook instalado, nada publicado.
+
 ## Pendências
 
 - Reenvio pelo usuário de 0003 e 0022 (fora de staging) com conteúdo literal íntegro e SHA256SUMS.
-- Lotes seguintes: 16 dos 31 hooks `.pb.js` ainda não recebidos (15 de 31 em staging após o lote 12 e a revalidação do lote 11).
+- Lotes seguintes: 13 dos 31 hooks `.pb.js` ainda não recebidos (18 de 31 em staging após o lote 13).
 - Nenhuma instalação em `pocketbase/migrations/` ou `pocketbase/hooks/` foi autorizada neste lote.
