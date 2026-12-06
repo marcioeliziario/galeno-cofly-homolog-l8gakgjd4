@@ -386,7 +386,6 @@ Cole o bloco abaixo INTEIRO. A função `dono_ou_aborta` confere o dono ANTES de
 
 ```bash
 set -e
->>>>>>>
 BASE="$PB_HOST/api"
 API="$PB_HOST/backend/v1"
 
