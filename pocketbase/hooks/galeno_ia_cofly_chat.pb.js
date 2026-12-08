@@ -1,6 +1,11 @@
 /// <reference path="../pb_data/types.d.ts" />
 // Cofly exclusiva (fase 1). Chat server-side; sem $ai, sem fallback ao agente Skip.
 // Respostas sao sugestoes; escritas dependem do backend de propostas.
+// v0.0.63: consultas financeiras de leitura pura (compromissos, receitas/despesas,
+// saldos registrados) ganham resposta deterministica montada dos registros do
+// proprio owner, no mesmo padrao ja usado para plantoes. A Cofly segue como unico
+// provedor de IA (interpretacao/contextualizacao); numeros, nomes e datas NUNCA
+// dependem da aderencia dela. Contrato da rota inalterado.
 routerAdd(
   'POST',
   '/backend/v1/galeno-ia/cofly/chat',
@@ -717,6 +722,186 @@ routerAdd(
           'A consulta de plantões para ' +
           rotulo +
           ' retornou dados incompletos. Confira o período na tela Plantões.'
+      }
+    }
+    // Consulta financeira determinística (v0.0.63) — mesmo padrão dos plantões:
+    // para perguntas de LEITURA PURA sobre compromissos (cashflow_items),
+    // receitas/despesas (entries) e saldos registrados (cashflow_balances),
+    // o servidor resolve a janela temporal ("neste mês", "próximo mês",
+    // "dezembro de 2026"...) com as mesmas regras já existentes acima e monta
+    // a resposta EXCLUSIVAMENTE a partir dos registros do próprio owner
+    // (filtro owner = {:owner} com e.auth.id). A Cofly é chamada antes, como
+    // único provedor de IA, para interpretação/contextualização — mas os
+    // números, nomes e datas NÃO dependem da aderência dela: o texto aqui
+    // substitui qualquer resposta do modelo. Ausência real de registros é
+    // declarada pelo servidor; indisponibilidade do provedor segue com o
+    // comportamento de erro atual (503/502). Nenhuma regra de negócio nova:
+    // saldos NÃO são recalculados — usa-se apenas o que o Galeno já registrou
+    // em cashflow_balances (mesma postura do motor read-only
+    // /backend/v1/galeno-ia/consultar-financeiro).
+    const semEscrita =
+      !verboCriar &&
+      !verboEditar &&
+      !verboExcluir &&
+      !pedeEdicao &&
+      !/\b(importar?|importacao|analisar?|analise|relatorio|fechamento)\b/.test(normal)
+    const pedeSaldoLeitura = semEscrita && /\b(saldo|saldos?)\b/.test(normal)
+    const consultaFinCompromissos =
+      semEscrita &&
+      !pedeSaldoLeitura &&
+      querCompromissos &&
+      !querPlantao &&
+      !/\b(pagamentos?|liquidacoes?|baixa)\b/.test(normal)
+    const consultaFinLancamentos =
+      semEscrita && !pedeSaldoLeitura && !consultaFinCompromissos && querLancamentos && !querPlantao
+    if (pedeSaldoLeitura || consultaFinCompromissos || consultaFinLancamentos) {
+      const rotuloFin = !inicio
+        ? 'sua conta (consulta sem período específico)'
+        : fim === adicionaDia(inicio, 1)
+          ? inicio.split('-').reverse().join('/')
+          : inicio.slice(0, 7).split('-').reverse().join('/')
+      if (pedeSaldoLeitura) {
+        let saldos
+        try {
+          saldos = $app.findRecordsByFilter(
+            'cashflow_balances',
+            'owner = {:owner}',
+            '-mes',
+            25,
+            0,
+            { owner: e.auth.id },
+          )
+        } catch (_) {
+          throw new ApiError(503, 'Não foi possível consultar os dados do Galeno')
+        }
+        if (!saldos.length) {
+          seguro =
+            'Consultei os saldos registrados no Galeno para sua conta e não há nenhum saldo registrado até agora. Quando o Galeno registrar saldos mensais, eles aparecerão aqui.'
+        } else {
+          const linhas = saldos.map(
+            (s) =>
+              '• ' +
+              (s.getString('mes') || 'mês não informado') +
+              ': R$ ' +
+              Number(s.getFloat('valor')).toFixed(2).replace('.', ','),
+          )
+          seguro =
+            'Saldos registrados no Galeno para sua conta:\n' +
+            linhas.join('\n') +
+            '\nEstes são os saldos calculados e registrados pelo próprio Galeno; eu não recalculo nem estimo valores.'
+        }
+      } else if (consultaFinCompromissos) {
+        const dados = consulta.find((c) => c.modulo === 'cashflow_items')
+        if (dados && dados.consulta_completa && dados.quantidade_verificada === 0) {
+          seguro =
+            'Consultei seus compromissos no Galeno para ' +
+            rotuloFin +
+            ' e não encontrei registros nesse período para sua conta.'
+        } else if (dados && dados.registros.length) {
+          const lista = dados.registros.map(
+            (item) =>
+              '• ' +
+              (item.descricao || 'compromisso sem descrição') +
+              (item.vencimento
+                ? ', vencimento ' +
+                  String(item.vencimento).slice(0, 10).split('-').reverse().join('/')
+                : '') +
+              (item.tipo === 'pagar' ? ', a pagar' : item.tipo === 'receber' ? ', a receber' : '') +
+              (item.valor !== undefined && item.valor !== null
+                ? ', R$ ' + Number(item.valor).toFixed(2).replace('.', ',')
+                : '') +
+              (item.situacao ? ', situação ' + item.situacao : ''),
+          )
+          seguro =
+            'Encontrei ' +
+            (dados.detalhes_completos ? dados.quantidade_verificada : 'registros') +
+            ' compromisso(s) no Galeno para ' +
+            rotuloFin +
+            ':\n' +
+            lista.join('\n') +
+            (dados.detalhes_completos
+              ? ''
+              : '\nA lista é parcial. Confira todos os registros na tela Fluxo de caixa.')
+        } else if (dados && !dados.consulta_completa) {
+          seguro =
+            'A consulta de compromissos para ' +
+            rotuloFin +
+            ' retornou dados incompletos. Confira o período na tela Fluxo de caixa.'
+        }
+      } else {
+        const dados = consulta.find((c) => c.modulo === 'entries')
+        const querReceitas = /\b(receitas?|entradas?|ganhos?)\b/.test(normal)
+        const querDespesas = /\b(despesas?|gastos?|saidas?)\b/.test(normal)
+        const rotuloTipo =
+          querReceitas && !querDespesas
+            ? 'receita(s)'
+            : querDespesas && !querReceitas
+              ? 'despesa(s)'
+              : 'lançamento(s)'
+        if (dados && dados.consulta_completa && dados.quantidade_verificada === 0) {
+          seguro =
+            'Consultei seus lançamentos no Galeno para ' +
+            rotuloFin +
+            ' e não encontrei ' +
+            rotuloTipo +
+            ' nesse período para sua conta.'
+        } else if (dados && dados.registros.length) {
+          let itens = dados.registros
+          if (querReceitas && !querDespesas) {
+            itens = itens.filter((i) => /ganho|receit|entrada/i.test(String(i.tipo || '')))
+          } else if (querDespesas && !querReceitas) {
+            itens = itens.filter((i) => /gasto|despesa|saida/i.test(String(i.tipo || '')))
+          }
+          if (!itens.length) {
+            seguro =
+              'Consultei seus lançamentos no Galeno para ' +
+              rotuloFin +
+              ' e não encontrei ' +
+              rotuloTipo +
+              ' nesse período para sua conta.'
+          } else {
+            const lista = itens.map(
+              (item) =>
+                '• ' +
+                (item.data
+                  ? String(item.data).slice(0, 10).split('-').reverse().join('/')
+                  : 'sem data') +
+                (item.tipo ? ', ' + item.tipo : '') +
+                (item.descricao ? ', ' + item.descricao : '') +
+                (item.valor !== undefined && item.valor !== null
+                  ? ', R$ ' + Number(item.valor).toFixed(2).replace('.', ',')
+                  : ''),
+            )
+            let total = ''
+            if (dados.detalhes_completos) {
+              const soma = itens.reduce((acc, i) => acc + Number(i.valor || 0), 0)
+              total =
+                '\nTotal de ' +
+                rotuloTipo +
+                ' no período: R$ ' +
+                soma.toFixed(2).replace('.', ',') +
+                ' (soma dos lançamentos listados, vindos dos seus registros).'
+            }
+            seguro =
+              'Encontrei ' +
+              itens.length +
+              ' ' +
+              rotuloTipo +
+              ' no Galeno para ' +
+              rotuloFin +
+              ':\n' +
+              lista.join('\n') +
+              total +
+              (dados.detalhes_completos
+                ? ''
+                : '\nA lista é parcial. Confira todos os registros na tela Lançamentos.')
+          }
+        } else if (dados && !dados.consulta_completa) {
+          seguro =
+            'A consulta de lançamentos para ' +
+            rotuloFin +
+            ' retornou dados incompletos. Confira o período na tela Lançamentos.'
+        }
       }
     }
     // Conversa efêmera. Nenhuma mensagem e gravada no PocketBase.
