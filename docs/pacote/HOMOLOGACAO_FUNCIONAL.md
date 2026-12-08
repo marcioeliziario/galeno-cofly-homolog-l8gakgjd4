@@ -509,6 +509,122 @@ Estes registros são a evidência permanente da aprovação do módulo financeir
 ou "limpar" (nenhum delete/update sobre eles em rodadas futuras). Novos testes devem usar os fixtures sintéticos
 da migração 0025 (`QA-HOM-receber-001` e `QA-HOM-receber-001 (série)`).
 
+## 9. Rodada 0.0.59 — recorrências: aprovação v058, regra de geração, fixtures 0026 e executor v059 (2026-12-08)
+
+### 9.1 QA Financeiro v058 (contas a receber) — APROVADO (08/12/2026)
+
+O executor financeiro v058 foi executado autenticadamente pelo usuário (Mac) em 08/12/2026, sobre a fixture
+da migração 0025. Aprovação consolidada abaixo; o compromisso e os pagamentos tornaram-se **evidência
+permanente** (preservar — nunca alterar, apagar ou reaproveitar).
+
+| #   | Teste                                                 | Resultado |
+| --- | ----------------------------------------------------- | --------- |
+| 1   | Pagamento parcial R$ 100 (receber)                    | 200 PASS  |
+| 2   | Idempotência da parcial (mesma `key`)                 | PASS      |
+| 3   | Excedente R$ 61 sobre compromisso já liquidado        | 400 PASS  |
+| 4   | Pagamento cruzado pela conta B (isolamento)           | 400 PASS  |
+| 5   | Liquidação complementar R$ 150                        | 200 PASS  |
+| 6   | Preenchimento de `pago_em` na liquidação integral     | PASS      |
+| 7   | Idempotência do pagamento integral (mesma `key`)      | PASS      |
+| 8   | Dois pagamentos totalizando R$ 250                    | PASS      |
+| 9   | Demais coleções preservadas (nenhum efeito colateral) | PASS      |
+
+**Evidências permanentes (NÃO REAPROVEITAR; preservar):**
+
+- Compromisso `cashflow_items/u4ahcmcfnsg0490` — pagar, 100, liquidado (v057);
+  pagamentos `fkjq78drpxlhzsq` (40, key `qa-v057-parcial-001`) e `tsrn5ke5vnl1jz0` (60, key `qa-v057-integral-001`).
+- Compromisso `cashflow_items/uyoyu28usb5alwc` — receber, 250, liquidado, `pago_em`/`liquidado_em` 2026-12-08,
+  `recorrencia_id=0t32pwcfur94dia` (v058); pagamentos `5s3z5qsmap531lg` (100, key `qa-v058-parcial-001`) e
+  `n52ejemh6gfy3oe` (150, key `qa-v058-complementar-001`), ambos `obs "QA v058 contas a receber"`.
+- Série de evidência `cashflow_recurrences/0t32pwcfur94dia` — `QA-HOM-receber-001 (série)`, ativa, mensal,
+  dia 20, `ultimo-dia` (v058).
+
+**PENDENTE-0912** (itens 3/4/5/7 do usuário — só após 09/12/2026 00:20 UTC, no primeiro ciclo do cron com
+o estado atual; o executor v059 §9.2 automatiza a conferência):
+
+- **Logs dos crons originais** (source=`crons` e source=`hooks`): uma execução ok de
+  `compromissos-serie-generate` em 09/12 00:20 UTC e de `recurrences-generate` em 09/12 00:10 UTC.
+- **Ocorrências geradas pela série 0t32pwcfur94dia**: para 09/12 a janela "próximos 3 meses" (§9.3) cobre
+  2026-12, 2027-01 e 2027-02; 2026-12 já existe (liquidada, não recriada) → esperadas as novas
+  **2027-01 e 2027-02**, valor 250, vencimento 20/01 e 20/02/2027 (dia 20 ≤ 31, sem ajuste de política),
+  tipo receber, owner `yrntrls2nf7in8g`.
+- **Validações** (executor v059, passos b/c/h/i): ausência de duplicidades (UMA ocorrência por série+mês),
+  vínculo (`recorrencia_id` da série), titularidade (`owner=yrntrls2nf7in8g`), vencimento calculado e
+  preservação das ocorrências já liquidadas (`uyoyu28usb5alwc` intocado, ainda com os 4 pagamentos
+  somando 100+60+100+150 nos compromissos evidência).
+
+### 9.2 Executor v059 — `galeno-qa-recorrencias-v059.sh` (NÃO EXECUTADO; rodar APÓS 09/12 00:20 UTC)
+
+Arquivo: `docs/pacote/galeno-qa-recorrencias-v059.sh` (186 linhas). Mesmo padrão do executor v058:
+credenciais APENAS por variáveis de ambiente (`PB_HOST`, `EMAIL_A`, `SENHA_A`, `EMAIL_B`, `SENHA_B`),
+TLS obrigatório (aborta se `PB_HOST` sem https), trava `/tmp/galeno-qa-recorrencias-v059.lock` contra
+execução duplicada, log local com redação de senhas e tokens, confirmação de identidade A
+(`yrntrls2nf7in8g`) e de dono antes de cada mutação. Passos e status esperados:
+
+| Passo | Ação                                                                    | Esperado                                                                                     |
+| ----- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| a     | login conta A (e B); identidade A = `yrntrls2nf7in8g`                   | 200; aborta se divergir                                                                      |
+| b     | GET série 0t32pwcfur94dia + ocorrências (`recorrencia_id`)              | 200; 1 ocorrência por mês; 2026-12 liquidada preservada; 2027-01/2027-02 novas (250, dia 20) |
+| c     | GET das evidências v057/v058 e dos 4 pagamentos                         | 200; valores/`pago_em` 2026-12-08 inalterados                                                |
+| d     | PATCH série editar-002: valor 300→350, dia 15→25                        | 200; item 2026-12 (9yjg2rcp8vl220d) INTACTO — cron não altera ocorrências geradas            |
+| e     | PATCH série cancelar-003: `ativo` true→false                            | 200; cron filtra `ativo = true` → não gera mais (confirmar no ciclo 10/12)                   |
+| f     | PATCH série encerrar-004: `fim_em` = "2026-12"                          | 200; cron pula meses > fim_em → nenhuma ocorrência 2027+ desta série                         |
+| g     | reexecução idempotente dos PATCHes d/e/f                                | 200 em todos; PATCH não cria ocorrência                                                      |
+| h     | isolamento: conta B lê/muta fixtures da conta A                         | 403/404; nada alterado                                                                       |
+| i     | consistência final: 3 séries no estado pós-passos + evidências intactas | 200                                                                                          |
+
+### 9.3 Janela de geração e regra de competência (extraídas do código — hooks e crons INTACTOS)
+
+Os quatro hooks `recurrences_*` pertencem ao módulo de **plantões (shifts)** e NÃO geram ocorrências
+financeiras: `recurrences_generate.pb.js` (cron 00:10 — gera `shifts` para os próximos 60 dias,
+idempotência por owner+recurrence_id+data+hora_inicio, respeita `shift_exceptions` modo
+`occurrence`/`from_date`); `recurrences_generate_manual.pb.js` (rota POST `/backend/v1/recurrences/{id}/generate`
+— mesma janela de 60 dias, manual, com as mesmas regras); `recurrences_generate_ciclo.pb.js` (rota POST
+`/backend/v1/recurrences/{id}/generate-ciclo` — geração manual por mês para tipo `ciclo_mensal`, sequência
+S1→S2→S3→S4→S1→S2 pela ocorrência do dia da semana no mês — `floor((dia-1)/7) % 4`, dedup
+local+data+hora, nunca atualiza plantão existente); `recurrences_sync.pb.js` (rotas GET
+`/sync-preview` e POST `/sync` com `mode='manter'|'futuros'` — sincroniza valores de plantões futuros,
+protegendo realizado/pago/cedido/conciliado; 'manter' não toca nos gerados).
+
+A geração das ocorrências financeiras da série 0t32pwcfur94dia é feita pelo cron
+`compromissos-serie-generate` (`compromissos_serie.pb.js` v0.0.16, `20 0 * * *` UTC — 00:20):
+
+- **Janela**: para cada série `ativo = true`, cria os itens dos **próximos 3 meses** (k = 0..2 a partir
+  de `now` UTC — competência corrente + 2 seguintes). Em 09/12/2026: 2026-12, 2027-01 e 2027-02.
+- **Competência**: `mes = YYYY-MM` UTC. `fim_em` ('YYYY-MM' opcional) encerra a série por prazo: meses
+  `> fim_em` são pulados. Política de mês curto para dia 29/30/31: `ultimo-dia` vence no último dia do mês;
+  `manter-dia` pula o mês. Dia 20 (série evidência) e dia 15 (fixtures 0026) não exigem ajuste nesta janela.
+- **Idempotência**: um item por **série + competência** — busca exata
+  `owner = X && recorrencia_id = Y && mes = 'Z'` em `cashflow_items` antes de criar; não há índice único
+  dedicado, a garantia é essa consulta + o filtro `ativo = true`. Itens pagos/cancelados NÃO são recriados
+  nem reabertos (a consulta por série+mês os encontra e bloqueia a recriação).
+- **Comportamento esperado na leitura pós-09/12** (fonte da verdade para o passo b do executor):
+  ocorrências 2027-01 e 2027-02 da série evidência criadas na execução de 09/12 00:20 UTC; a ocorrência
+  2026-12 (liquidada) permanece intocada; sem duplicatas. As fixtures 0026 (dia 15) também geram 2027-01
+  e 2027-02 nas séries que permanecerem ativas e sem `fim_em` — nas três juntas, 6 itens novos no
+  primeiro ciclo (2 por série), antes dos PATCHes do executor.
+- **Logs esperados**: source=`crons` — uma execução por cron em 09/12 (00:10 e 00:20 UTC), status ok;
+  source=`hooks` — `compromissos-serie-generate: N ocorrência(s) criada(s)` quando houver criação
+  (esperado N=8 no primeiro ciclo pós-0026: 2 por série × 4 séries ativas; 0 nas execuções seguintes).
+
+### 9.4 Fixtures 0026 — migração `0026_fixtures_qa_recorrencias.js` (aplicada em 08/12/2026)
+
+Idempotente e aditiva (busca pela descrição exata antes de criar; rollback remove só o que criou e ainda
+está pendente). 3 séries mensais ativas, cada uma com compromisso próprio vinculado; todas tipo `receber`,
+competência 2026-12, **dia_vencimento 15** (vencimento 2026-12-15), `politica_vencimento ultimo-dia`,
+owner `yrntrls2nf7in8g` (conta A), `obs = "Fixture de homologacao QA — migracao 0026. Nao usar em producao."`:
+
+| Fixture             | Série (id)      | Item (id)       | Valor |
+| ------------------- | --------------- | --------------- | ----- |
+| QA-HOM-editar-002   | le95p9m9khcjdy3 | 9yjg2rcp8vl220d | 300   |
+| QA-HOM-cancelar-003 | 1csyxkijhh585u2 | ifa51p4c7mvbnd1 | 310   |
+| QA-HOM-encerrar-004 | z466fk0fhu0koln | chq49jr840zfy5j | 320   |
+
+Nenhuma coleção/campo/índice novo; nenhum hook ou cron alterado; evidências v057/v058 e a conta B
+intactas. Contrato verificado campo a campo contra a migração 0025 e contra o cron
+`compromissos-serie-generate` (campos lidos: owner, descricao, valor, dia_vencimento, category_id
+opcional, ativo, tipo, politica_vencimento, fim_em).
+
 ### 8.5 Preservações e restrições desta rodada (0.0.55, mantidas por referência)
 
 - 12 registros sintéticos e registros de QA anteriores **preservados** (nenhum delete/update em dados existentes); contas A/B e os dois crons originais intocados.

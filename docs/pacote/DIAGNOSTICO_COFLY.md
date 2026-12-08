@@ -303,6 +303,55 @@ Escopo: homologação Galeno Cofly, sem chamadas à Cofly, sem pagamentos, sem a
   confirmar se `pago_em` deve ficar em `cashflow_items` (como aqui) ou se o hook deve deixar de gravá-lo.
   Esta rodada não altera o hook, então a decisão fica para a reconciliação.
 
+## Rodada 0.0.59 — preparação (2026-12-08): v058 aprovado, fixtures 0026 e executor v059 prontos
+
+### Estado desta rodada
+
+- **v058 (contas a receber) APROVADO** — consolidado em HOMOLOGACAO_FUNCIONAL.md §9.1 (novo): o compromisso
+  `uyoyu28usb5alwc` (receber, 250) foi liquidado pelo executor v058 com os pagamentos `5s3z5qsmap531lg` (100,
+  key `qa-v058-parcial-001`) e `n52ejemh6gfy3oe` (150, key `qa-v058-complementar-001`), todos 08/12/2026.
+- **Fixtures 0026 criadas** (migração `0026_fixtures_qa_recorrencias.js`, idempotente e aditiva): 3 séries
+  mensais ativas com compromisso próprio cada, dia 15, competência 2026-12, vencimento 2026-12-15, owner
+  `yrntrls2nf7in8g` (conta A), marcadas "Fixture de homologacao QA — migracao 0026. Nao usar em producao.":
+  - `QA-HOM-editar-002 (série)` = `le95p9m9khcjdy3` (valor 300) — item `9yjg2rcp8vl220d` (300);
+  - `QA-HOM-cancelar-003 (série)` = `1csyxkijhh585u2` (valor 310) — item `ifa51p4c7mvbnd1` (310);
+  - `QA-HOM-encerrar-004 (série)` = `z466fk0fhu0koln` (valor 320) — item `chq49jr840zfy5j` (320).
+- **Executor v059 pronto, NÃO EXECUTADO** — `docs/pacote/galeno-qa-recorrencias-v059.sh` (§9.2 do
+  HOMOLOGACAO_FUNCIONAL.md): rodar no Mac APÓS 09/12/2026 00:20 UTC; valida geração automática
+  (duplicidades, vínculo, titularidade, vencimento), preservação das evidências e a edição, o cancelamento
+  e o encerramento das séries 0026, mais o isolamento da conta B e a consistência final.
+
+### Janela de geração e regra de competência (extraída do código, hooks/crons INTACTOS)
+
+A geração automática de ocorrências financeiras é feita pelo cron `compromissos-serie-generate`
+(`compromissos_serie.pb.js` v0.0.16, 20 0 \* \* _ UTC). Os hooks `recurrences\__`documentados nesta rodada
+pertencem ao módulo de PLANTÕES (shifts) —`recurrences_generate`(00:10, gera 60 dias à frente),`recurrences_generate_manual`(rota manual 60 dias, respeita`shift_exceptions`),
+`recurrences_generate_ciclo`(rota manual por mês, ciclo S1→S2→S3→S4→S1→S2, dedup
+owner+place+data+hora) e`recurrences_sync` (sync-preview/sync 'manter'/'futuros', protegendo
+realizado/pago/cedido/conciliado) — e NÃO geram ocorrências financeiras.
+
+Regras do cron financeiro, lidas no código:
+
+- **Janela** ("próximos 3 meses" — k=0..2 com base em `now` UTC): competência do mês corrente e dos
+  próximos 2. Rodando 09/12/2026, gera 2026-12, 2027-01 e 2027-02.
+- **Competência**: `YYYY-MM` UTC; pula o mês se `fim_em` estiver definido e `mes > fim_em` — encerramento
+  por prazo (usado pela fixture encerrar-004).
+- **Vencimento**: dia pretendido preservado; dia 29/30/31 em mês curto conforme política
+  (`ultimo-dia`: vence no último dia; `manter-dia`: pula o mês). A série evidência (dia 20, ultimo-dia)
+  vence dia 20 em todos os meses desta janela; as fixtures 0026 (dia 15) vencem dia 15.
+- **Idempotência**: um item por série+competência, garantido pela busca exata
+  `owner + recorrencia_id + mes` em `cashflow_items` antes de criar (nenhum índice único novo; nada é
+  recriado nem reaberto).
+- **O que o cron NÃO faz**: não atualiza nem cancela ocorrências já geradas; o PATCH da série vale só
+  para as competências novas.
+- **Logs pós-09/12**: `[compromissos-serie-generate]`/`compromissos-serie-generate:` (source=hooks) e
+  `crons` — uma execução por job, status ok; `criados` > 0 quando houver item novo.
+
+### Preservações e restrições da rodada
+
+Evidências v057/v058 (u4ahcmcfnsg0490, uyoyu28usb5alwc e os 4 pagamentos), contas A/B, crons e hooks:
+intactos; nenhuma chamada à Cofly; nada em produção; credenciais só por variáveis de ambiente no executor.
+
 ## Rodada 0.0.58 — QA Financeiro 08/12 APROVADO; fechamento do diagnóstico do 400 (2026-12-08)
 
 ### Aprovação registrada em HOMOLOGACAO_FUNCIONAL.md §8.6
