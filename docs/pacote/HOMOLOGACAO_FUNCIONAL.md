@@ -462,7 +462,54 @@ curl -s "$BASE/collections/cashflow_payments/records?filter=item_id%3D%27$ITEM%2
 
 **Interpretação rápida:** (c) 200 situacao=parcial · (e) 200 situacao=liquidado + `pago_em` preenchido · (f) 200 `duplicado=true` e payments ainda 2 linhas · (g) 400 com mensagem de excedente · (h) 400 genérico "compromisso não encontrado" — no log do backend, `[cashflow-pagar] 400 dono-divergente item=u4ahcmcfnsg0490` confirma a hipótese de §8.2 · (i) somatório = 100, exatamente 2 linhas. Qualquer desvio → registro na seção 6.
 
-### 8.5 Preservações e restrições desta rodada
+### 8.6 QA Financeiro 08/12 — APROVADO (rodada 0.0.58)
+
+**Status: TODOS os testes APROVADOS.** O QA Financeiro foi executado autenticadamente pelo usuário, no Mac do usuário,
+em **08/12/2026** — log de evidência: `galeno-qa-fin-v057-20261208T124600154477Z.log`. A versão com a correção de
+`cashflow_pagar.pb.js` (0.0.56) foi validada na prática (produção de QA do executor).
+
+#### Os 9 resultados (todos PASS)
+
+| #   | Teste                                                 | Resultado                            |
+| --- | ----------------------------------------------------- | ------------------------------------ |
+| 1   | Pagamento parcial R$ 40                               | PASS — HTTP 200                      |
+| 2   | Idempotência da parcial (mesma `key`)                 | PASS — duplicado, sem 2º pagamento   |
+| 3   | Excedente R$ 61 sobre compromisso já liquidado        | PASS — HTTP 400                      |
+| 4   | Pagamento cruzado pela conta B (isolamento)           | PASS — HTTP 400                      |
+| 5   | Liquidação complementar R$ 60                         | PASS — HTTP 200                      |
+| 6   | Preenchimento de `pago_em` na liquidação integral     | PASS                                 |
+| 7   | Idempotência do pagamento integral (mesma `key`)      | PASS — duplicado, sem 3º pagamento   |
+| 8   | Dois pagamentos totalizando R$ 100                    | PASS — exatamente 2 linhas (40 + 60) |
+| 9   | Demais coleções preservadas (nenhum efeito colateral) | PASS                                 |
+
+#### Fechamento do diagnóstico do HTTP 400
+
+- **Causa confirmada** (rodada 0.0.56, ver §8.2 e DIAGNOSTICO_COFLY.md "Rodada 0.0.56"): retorno de objeto JS puro
+  (`return { ... }`) de dentro do callback de `$app.runInTransaction()` em `cashflow_pagar.pb.js` — em goja (JSVM)
+  o callback vira função Go `func(txApp) error`, e o objeto JS não é conversível para `error`
+  (`could not convert [object Object] to error`).
+- **Correção validada em produção de QA pelo executor 08/12/2026**: os 9 testes acima rodaram contra o hook corrigido
+  (0.0.56) — a parcial que antes dava 400 agora responde 200. **A hipótese dono-divergente de §8.2 e o estado ANTES
+  desta rodada estão SUPERADOS pelo executor** (registro histórico mantido; ver §8.2).
+- Isolamento por proprietário segue correto: POST da conta B sobre compromisso da conta A → 400, nada gravado
+  (log `[cashflow-pagar] 400 dono-divergente`, apenas em log de servidor).
+
+#### Identificadores de evidência permanente (NÃO REAPROVEITAR em novos testes)
+
+- **Compromisso** `cashflow_items/u4ahcmcfnsg0490` — owner `yrntrls2nf7in8g` (conta A), tipo `pagar`, valor 100,
+  agora com `liquidado=100`, `situacao=liquidado`, `status=pago`, `pago_em=2026-12-08`,
+  `liquidado_em=2026-12-08`, `updated=2026-12-08 12:48:17`.
+- **Pagamento 1** `cashflow_payments/fkjq78drpxlhzsq` — `key qa-v057-parcial-001`, valor 40, owner `yrntrls2nf7in8g`,
+  obs "QA v057 pos-correcao".
+- **Pagamento 2** `cashflow_payments/tsrn5ke5vnl1jz0` — `key qa-v057-integral-001`, valor 60, owner `yrntrls2nf7in8g`,
+  obs "QA v057 pos-correcao".
+- **Log** `galeno-qa-fin-v057-20261208T124600154477Z.log`.
+
+Estes registros são a evidência permanente da aprovação do módulo financeiro: **preservar** — nunca alterar, apagar
+ou "limpar" (nenhum delete/update sobre eles em rodadas futuras). Novos testes devem usar os fixtures sintéticos
+da migração 0025 (`QA-HOM-receber-001` e `QA-HOM-receber-001 (série)`).
+
+### 8.5 Preservações e restrições desta rodada (0.0.55, mantidas por referência)
 
 - 12 registros sintéticos e registros de QA anteriores **preservados** (nenhum delete/update em dados existentes); contas A/B e os dois crons originais intocados.
 - Nenhum teste já aprovado foi repetido; **Cofly não foi chamada** e nenhum arquivo de chat alterado (investigação delegada ao Claude Code).

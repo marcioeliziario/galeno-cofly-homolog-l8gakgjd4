@@ -303,6 +303,61 @@ Escopo: homologação Galeno Cofly, sem chamadas à Cofly, sem pagamentos, sem a
   confirmar se `pago_em` deve ficar em `cashflow_items` (como aqui) ou se o hook deve deixar de gravá-lo.
   Esta rodada não altera o hook, então a decisão fica para a reconciliação.
 
+## Rodada 0.0.58 — QA Financeiro 08/12 APROVADO; fechamento do diagnóstico do 400 (2026-12-08)
+
+### Aprovação registrada em HOMOLOGACAO_FUNCIONAL.md §8.6
+
+O QA Financeiro foi executado autenticadamente pelo usuário (Mac do usuário) em **08/12/2026**, contra a versão
+0.0.57 (commit 983bb5b) — que já contém a correção do `cashflow_pagar.pb.js` da rodada 0.0.56. Log de evidência:
+`galeno-qa-fin-v057-20261208T124600154477Z.log`. **TODOS os 9 testes PASSARAM** (tabela completa em §8.6):
+
+1. Pagamento parcial R$ 40 — PASS (HTTP 200);
+2. Idempotência da parcial — PASS (duplicado, sem 2º pagamento);
+3. Excedente R$ 61 — PASS (HTTP 400, nada gravado);
+4. Pagamento cruzado pela conta B — PASS (HTTP 400, isolamento preservado);
+5. Liquidação complementar R$ 60 — PASS (HTTP 200);
+6. Preenchimento de `pago_em` na liquidação integral — PASS;
+7. Idempotência da integral — PASS (duplicado, sem 3º pagamento);
+8. Dois pagamentos totalizando R$ 100 — PASS (exatamente 2 linhas, 40 + 60);
+9. Demais coleções preservadas — PASS (nenhum efeito colateral).
+
+### Fechamento do diagnóstico do HTTP 400 da liquidação parcial
+
+- **Causa confirmada e validada em produção de QA pelo executor:** retorno de objeto JS puro (`return { ... }`)
+  de dentro do callback de `$app.runInTransaction()` em `cashflow_pagar.pb.js` — em goja (JSVM) o callback vira
+  função Go `func(txApp) error`, e o objeto JS não é conversível para `error`
+  (`could not convert [object Object] to error`). Correção aplicada na rodada 0.0.56; a re-execução de 08/12/2026
+  confirmou a parcial agora HTTP 200.
+- **O estado ANTES desta rodada (hipótese dono-divergente, §8.2/DIAGNOSTICO 0.0.55) está SUPERADO pelo executor** —
+  mantido como registro histórico, não como causa vigente.
+- Isolamento por proprietário segue correto: POST da conta B → 400, nada gravado
+  (`[cashflow-pagar] 400 dono-divergente`, somente em log de servidor).
+
+### Identificadores de evidência permanente (NÃO REAPROVEITAR em novos testes; PRESERVAR)
+
+- **Compromisso** `cashflow_items/u4ahcmcfnsg0490` — owner `yrntrls2nf7in8g` (conta A), tipo `pagar`, valor 100,
+  `liquidado=100`, `situacao=liquidado`, `status=pago`, `pago_em=2026-12-08`, `liquidado_em=2026-12-08`,
+  `updated=2026-12-08 12:48:17`.
+- **Pagamento 1** `cashflow_payments/fkjq78drpxlhzsq` — `key qa-v057-parcial-001`, valor 40.
+- **Pagamento 2** `cashflow_payments/tsrn5ke5vnl1jz0` — `key qa-v057-integral-001`, valor 60.
+- **Log** `galeno-qa-fin-v057-20261208T124600154477Z.log`.
+
+### Fixtures novas desta rodada (migração 0025, idempotente — para os PRÓXIMOS testes)
+
+- **Compromisso receber** `cashflow_items/uyoyu28usb5alwc` — descricao `QA-HOM-receber-001`, owner `yrntrls2nf7in8g`,
+  tipo `receber`, valor 250, `situacao=pendente`, `status=pendente`, `liquidado=0`, mes `2026-12`,
+  vencimento 2026-12-20, `recorrencia_id=0t32pwcfur94dia`, `pago_em`/`liquidado_em` vazios.
+- **Série de recorrência** `cashflow_recurrences/0t32pwcfur94dia` — descricao `QA-HOM-receber-001 (série)`, owner
+  `yrntrls2nf7in8g`, `ativo=true`, tipo `receber`, valor 250, `dia_vencimento=20`,
+  `politica_vencimento=ultimo-dia`, sem `fim_em`; gerável pelo cron existente `compromissos-serie-generate`
+  (00:20 UTC) SEM qualquer alteração nele.
+
+### Crons — estado após a rodada 0.0.58
+
+`recurrences-generate` (10 0 \* \* _ UTC) e `compromissos-serie-generate` (20 0 _ \* \* UTC), ambos **RUNNING** e
+inalterados; última execução de cada: ok em 2026-12-08 00:10 e 00:20 UTC. Nenhum cron criado, removido ou
+renomeado nesta rodada; nenhum hook alterado; nenhuma chamada à Cofly; nada em produção.
+
 ## Rodada 0.0.56 — Causa CONFIRMADA do HTTP 400 da liquidação parcial (2026-12-06)
 
 ### Causa confirmada pelo executor §8.4 (erro exato)
