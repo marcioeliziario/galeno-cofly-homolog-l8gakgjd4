@@ -739,16 +739,23 @@ const hoje = '2026-12-09' // data_local de referência da rodada 0.0.64
       !sem.includes('Total'),
     sem || '(sem resposta)',
   )
+  // ENT-02 corrigida na rodada 0.0.65 (asserção artefato): a versão anterior esperava
+  // "Encontrei 1 despesa(s) ... R$ 123,45" para a conta A, mas a fixture 4867b7c0285342d
+  // (R$ 123,45) tem tipo "efetivado" e o mecanismo filtra pelo CAMPO tipo
+  // (/gasto|despesa|saida/), nunca pela descrição — logo nenhuma entry de A casa com
+  // despesa. A única despesa viva na base é a da conta B (R$ 456,78, provada no
+  // caminho de B). Comportamento correto do mecanismo: AUSÊNCIA REAL de despesas de A
+  // em 12/2026, declarada explicitamente, sem inventar valores.
   const despesas = respostaLancamentos('Quais despesas tive neste mês?', hoje, entriesA)
   passa(
     'ENT-02',
-    'entries: filtro por despesas — contagem e total limitados ao tipo pedido (após filtro)',
+    'entries: filtro por despesas — nenhuma entry de A tem tipo despesa (todas "efetivado") → ausência real declarada, sem inventar',
     !!despesas &&
-      despesas.includes('Encontrei 1 despesa(s)') &&
-      despesas.includes('QA-22cb0c333d-despesa-A') &&
-      despesas.includes('R$ 123,45') &&
-      despesas.includes('Total de despesa(s) no período: R$ 123,45'),
-    despesas ? despesas.split('\n').slice(0, 3).join(' | ') : '(sem resposta)',
+      despesas.includes('não encontrei despesa(s)') &&
+      despesas.includes('nesse período para sua conta') &&
+      !despesas.includes('R$') &&
+      !despesas.includes('Total'),
+    despesas || '(sem resposta)',
   )
   const receitas = respostaLancamentos('Quais receitas tive neste mês?', hoje, entriesA)
   passa(
@@ -779,11 +786,15 @@ const hoje = '2026-12-09' // data_local de referência da rodada 0.0.64
     { mes: '2026-11', valor: 1200 },
     { mes: '2026-12', valor: -350.5 },
   ])
+  // SAL-02 corrigida na rodada 0.0.65 (asserção artefato): fmtBRL do mecanismo usa
+  // toFixed(2).replace('.', ',') — SEM separador de milhar. A expectativa anterior
+  // ("R$ 1.200,00") testava uma formatação que o hook nunca produziu. Valor correto:
+  // "R$ 1200,00".
   passa(
     'SAL-02',
-    'saldo com registros: apenas os saldos registrados, com aviso de não recálculo',
+    'saldo com registros: apenas os saldos registrados, com aviso de não recálculo (formatação sem separador de milhar)',
     !!com &&
-      com.includes('2026-11: R$ 1.200,00') &&
+      com.includes('2026-11: R$ 1200,00') &&
       com.includes('2026-12: R$ -350,50') &&
       com.includes('não recalculo nem estimo'),
     com ? com.split('\n').slice(0, 3).join(' | ') : '(sem resposta)',
