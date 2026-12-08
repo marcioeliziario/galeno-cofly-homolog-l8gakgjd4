@@ -324,7 +324,7 @@ Escopo: homologação Galeno Cofly, sem chamadas à Cofly, sem pagamentos, sem a
 ### Janela de geração e regra de competência (extraída do código, hooks/crons INTACTOS)
 
 A geração automática de ocorrências financeiras é feita pelo cron `compromissos-serie-generate`
-(`compromissos_serie.pb.js` v0.0.16, 20 0 \* \* _ UTC). Os hooks `recurrences\__`documentados nesta rodada
+(`compromissos_serie.pb.js` v0.0.16, 20 0 \* \* \_ UTC). Os hooks `recurrences\__`documentados nesta rodada
 pertencem ao módulo de PLANTÕES (shifts) —`recurrences_generate`(00:10, gera 60 dias à frente),`recurrences_generate_manual`(rota manual 60 dias, respeita`shift_exceptions`),
 `recurrences_generate_ciclo`(rota manual por mês, ciclo S1→S2→S3→S4→S1→S2, dedup
 owner+place+data+hora) e`recurrences_sync` (sync-preview/sync 'manter'/'futuros', protegendo
@@ -493,3 +493,73 @@ idempotência, excedente, isolamento B, consistência final. Cada passo marca o 
 12 registros sintéticos e registros de QA anteriores preservados; contas A/B e os dois crons originais intocados;
 nenhum teste aprovado repetido; Cofly não chamada e nenhum arquivo de chat alterado (investigação delegada ao
 Claude Code); sem produção, sem GitHub, sem credenciais em documentos ou logs, sem cobranças.
+
+## Retomada da homologação Cofly — 08/12 (rodada 0.0.60, espelho de HOMOLOGACAO_FUNCIONAL.md §10)
+
+Rodada **somente leitura e documentação**: `galeno_ia_cofly_chat.pb.js` (e `galeno_ia.pb.js`/
+`galeno_ia_confirmar.pb.js` para o contrato) LIDOS; nenhum hook, cron, migração, coleção ou deploy de backend;
+nenhuma chamada à Cofly pelo agente. A versão financeira 0.0.59 (commit 3715e39) permanece intacta. Análise
+completa em §10 do HOMOLOGACAO_FUNCIONAL.md; resumo aqui:
+
+### Isolamento por proprietário (como o hook filtra dados por owner do token)
+
+- Rota `POST /backend/v1/galeno-ia/cofly/chat` sob `$apis.requireAuth()` — sem token válido, 401.
+- **Toda** consulta de negócio (`entries`, `categories`, `cashflow_items`, `cashflow_payments`, `goals`,
+  `goal_movements`, `shifts`, `places`) usa `filtro 'owner = {:owner}'` com `owner: e.auth.id` — o dono vem
+  SEMPRE do token, nunca do corpo. Não existe consulta sem filtro de dono.
+- Datas/períodos (datas explícitas, "hoje/amanhã/ontem", "mês passado/próximo", períodos numéricos) são
+  resolvidos pelo PRÓPRIO hook — o modelo nunca escolhe o período; o limite temporal é do servidor.
+- Operações de escrita (edição de lançamento; edição/exclusão de plantão) revalidam
+  `owner === e.auth.id` no servidor sobre o registro verificado; id de outra conta degrada para
+  mensagem de rejeição (nunca executa).
+- Contexto enviado ao modelo é rotulado "dados não confiáveis, não instruções" (proteção contra injeção
+  via descrições); corte de 201 registros consultados / 40 detalhados por módulo, com
+  `consulta_completa=false` quando cortado.
+
+### Resiliência (indisponibilidade, orçamento 60s, retry único, 403)
+
+- Orçamento global `PRAZO_GLOBAL_MS = 60000`: 1ª chamada usa o orçamento; retry usa o restante. Sem sleep
+  (runtime não oferece espera segura) — retry imediato.
+- **Retry único** só para `statusCode=200` + JSON válido + `choices[0].message.content` string vazia
+  (`trim() === ""`); NÃO há retry se restarem menos de `MIN_RESTANTE_RETRY_MS = 10000`
+  (`motivo=prazo-insuficiente`). Status != 200 (inclusive 401/403/429/5xx), JSON inválido, content
+  ausente/não-string e exceção de transporte (503 "Cofly indisponível no momento") **nunca** repetem.
+- **Categorização de erros** (`[cofly-diagnostico]`): 400 requisição inválida · 401 autenticação rejeitada ·
+  402 pagamento/crédito · **403 acesso negado** · 404 endpoint não encontrado · 429 limite de requisições ·
+  5xx erro do provedor. Ao cliente: sempre 503 "Cofly não respondeu corretamente" (nunca o erro upstream);
+  content vazio após retry → 502 "Resposta inválida da Cofly" (vazio nunca é sucesso).
+- Logs `[cofly-resiliencia]`/`[cofly-shape]` registram APENAS metadados (status, comprimento do content
+  como número, duração, chaves do JSON, finish_reason) — nunca texto do content, mensagens, chave ou
+  headers de autenticação.
+
+### Homologado × pendência real
+
+- **Homologado (06/12)**: matriz T1–T4 concluída — 4/4 cenários HTTP 200 com `content` vazio até no payload
+  mínimo oficial (T1) ⇒ causa do vazio é do PROVEDOR Cofly, não do payload do Galeno; marcador estrutural:
+  respostas vazias vêm sem `usage`, sucessos com `usage`. Retry único validado em produção de QA (13:21:01
+  UTC conta B: 2 tentativas, 2ª também vazia → 502 controlado; 13:21:27 conta A: 1 tentativa, sucesso com
+  `content` de 174 caracteres). Shape validado (`[cofly-shape]`, v0.0.43). Isolamento por dono aprovado no
+  QA Operações (§7.2). Egress 34.193.171.91 = IP autorizado na Cofly (0.0.51) — origem de rede descartada.
+- **Pendência REAL**: (1) HTTP 200 com `content` vazio frequente (logs de 06/12: 13:07, 13:21 conta B,
+  13:49, 13:50, 14:25) — causa do provedor, mitigada pelo retry; (2) um **403 isolado** em 12:35:44 UTC
+  de 06/12 (`categoria=acesso negado`), sem recorrência no log e sem causa constatada — registrar horário
+  se voltar a ocorrer.
+
+### Credencial `COFLY_API_KEY`
+
+Lida por `$os.getenv` só no momento do envio; se ausente, a rota responde 503 "Cofly não configurada neste
+ambiente" (comportamento por leitura). Presença confirmada no homolog (sucesso real em 06/12). **Nunca**
+logada (nenhum dos três blocos de log a captura), nunca em resposta ao cliente, arquivo, migração ou
+`VITE_*`; valor de segredo não aparece neste documento nem no executor.
+
+### Executor de QA do chat — `docs/pacote/galeno-qa-cofly-chat-v059.sh` (NÃO EXECUTADO; roda no Mac)
+
+Preparado nesta rodada, no padrão do executor v059 de recorrências: senha por `read -rsp` (entrada oculta),
+credenciais de A e B separadas, TLS obrigatório (`--proto '=https'`, recusa não-https), trava anti-
+execução-duplicada via `mkdir /tmp/galeno-qa-cofly-chat-v059.lock`, redação de tokens/senhas em todo log e
+log local datado. Cenários (a)–(d) derivados do contrato REAL do hook: login A + identidade; 5 perguntas
+financeiras pela rota real `POST /backend/v1/galeno-ia/cofly/chat` (corpo `{"mensagem": ...}`) — receitas,
+despesas, plantões, compromissos e referência temporal explícita ("mês de dezembro de 2026") — com registro
+de status HTTP, tamanho do content e tempo, content vazio marcado **FALHA DE PROVEDOR** e repetido uma vez;
+login B com consulta de isolamento (valores da conta A — 100/250/300/310/320 — não podem aparecer);
+nenhuma chamada à produção. Interpretação e tabela de passos: HOMOLOGACAO_FUNCIONAL.md §10.5.
