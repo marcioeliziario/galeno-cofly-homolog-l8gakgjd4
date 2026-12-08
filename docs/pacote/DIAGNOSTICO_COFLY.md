@@ -552,6 +552,20 @@ ambiente" (comportamento por leitura). Presença confirmada no homolog (sucesso 
 logada (nenhum dos três blocos de log a captura), nunca em resposta ao cliente, arquivo, migração ou
 `VITE_*`; valor de segredo não aparece neste documento nem no executor.
 
+### Rodada 0.0.61 — fixture da CONTA B (espelho de HOMOLOGACAO_FUNCIONAL.md §9.5, 2026-12-08)
+
+Migração `0027_fixture_b_cofly.js` criou, na coleção `cashflow_items`, a fixture
+**`QA-HOM-B-COFLY-001`** (id `ght7k165nno6rhn`) para testes de leitura Cofly restritos à conta B:
+owner **`1etbxv6et5vdrd5`**, tipo `receber`, valor 783.47, vencimento 2026-12-18, competência 2026-12,
+status/situacao `pendente`, `recorrencia_id` vazio, nenhum pagamento, obs
+"Fixture exclusiva de homologação Cofly. Não utilizar em produção."
+
+**CORREÇÃO de ID**: o dono correto da conta B é `1etbxv6et5vdrd5` (conferido na base viva — users tem
+exatamente 2 registros: `yrntrls2nf7in8g` = Homologação A e `1etbxv6et5vdrd5` = Homologação B). O ID
+antes informado ("1etbx6v6etvd5rd5") tinha caracteres transpostos e NÃO existe. Migração aditiva e
+idempotente (dedup owner+descricao); nenhum hook, cron, migração anterior, evidência QA ou chamada à
+Cofly nesta rodada.
+
 ### Executor de QA do chat — `docs/pacote/galeno-qa-cofly-chat-v059.sh` (NÃO EXECUTADO; roda no Mac)
 
 Preparado nesta rodada, no padrão do executor v059 de recorrências: senha por `read -rsp` (entrada oculta),

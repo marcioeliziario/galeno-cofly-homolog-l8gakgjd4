@@ -625,6 +625,36 @@ intactas. Contrato verificado campo a campo contra a migração 0025 e contra o 
 `compromissos-serie-generate` (campos lidos: owner, descricao, valor, dia_vencimento, category_id
 opcional, ativo, tipo, politica_vencimento, fim_em).
 
+### 9.5 Rodada 0.0.61 — fixture da CONTA B: migração `0027_fixture_b_cofly.js` (aplicada em 08/12/2026)
+
+Fixture única, aditiva e idempotente, autorizada expressamente pelo usuário, para testes de leitura Cofly
+restritos à conta B (a base tinha fixtures apenas na conta A — 0025 e 0026). Criada por dedup
+`owner + descricao`; nenhuma coleção, campo, índice, regra, hook ou cron tocado; evidências v057/v058 e
+fixtures 0025/0026 intocadas; nenhuma chamada à Cofly nesta rodada.
+
+**CORREÇÃO de ID da conta B (registrada):** o dono correto da conta B é **`1etbxv6et5vdrd5`** (conferido
+na base viva; `users` contém exatamente 2 registros: `yrntrls2nf7in8g` = Homologação A e `1etbxv6et5vdrd5`
+= Homologação B). O ID informado antes pelo usuário ("1etbx6v6etvd5rd5") tinha caracteres transpostos e
+NÃO existe no banco — a migração usa o ID correto lido do banco.
+
+| Campo             | Valor                                                                        |
+| ----------------- | ---------------------------------------------------------------------------- |
+| Registro (id)     | `ght7k165nno6rhn` (`cashflow_items`) — lido do banco pós-migração            |
+| Owner             | `1etbxv6et5vdrd5` (conta B)                                                  |
+| descricao         | `QA-HOM-B-COFLY-001`                                                         |
+| tipo              | `receber`                                                                    |
+| valor             | 783.47                                                                       |
+| vencimento        | 2026-12-18 (dia_vencimento 18)                                               |
+| mes (competência) | 2026-12                                                                      |
+| status/situacao   | `pendente` / `pendente`                                                      |
+| recorrencia_id    | vazio (sem recorrência — não é gerada pelo cron compromissos-serie-generate) |
+| pagamentos        | nenhum `cashflow_payment` criado                                             |
+| obs               | `Fixture exclusiva de homologação Cofly. Não utilizar em produção.`          |
+
+Verificação viva pós-apply (db_query): o registro existe com owner `1etbxv6et5vdrd5` e é o único
+compromisso a receber da conta B; nenhum outro registro da base foi alterado (contagem de compromissos
+sintéticos: +1 exatamente).
+
 ### 8.5 Preservações e restrições desta rodada (0.0.55, mantidas por referência)
 
 - 12 registros sintéticos e registros de QA anteriores **preservados** (nenhum delete/update em dados existentes); contas A/B e os dois crons originais intocados.
