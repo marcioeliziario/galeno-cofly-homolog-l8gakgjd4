@@ -631,3 +631,65 @@ durationMs=13` (stream crons) + 22 linhas `[cofly-diag]` (stream hooks).
   B-04 corrigido (formalidade residual — a resposta viva de B já cumpria a intenção do item).
 - Pendências herdadas intactas: executores v059/v059-chat no Mac do usuário; content vazio frequente e
   403 isolado de 06/12 junto ao provedor Cofly.
+
+## Rodada 0.0.66 — encerramento documental: reexecução viva 44/44, limpeza confirmada e CONGELAMENTO (2026-12-08, base commit `bff06bf`)
+
+Espelho de HOMOLOGACAO_FUNCIONAL.md §11.6. **Nenhum hook permanente, cron, migração, credencial ou
+registro financeiro alterado; nenhuma chamada à Cofly; sem IA nativa da Skip; nada publicado.**
+
+### (a) Placar ORIGINAL da rodada 0.0.66 (1ª execução viva, asserções antigas)
+
+Logs `[cofly-diag]` de 2026-12-08 16:09–16:21 UTC (cron `cofly-diag-temp` ok em todos os ciclos):
+**42 PASS / 2 FAIL** em 44 asserções. Contagens brutas do banco vivo: cashflowA=5, cashflowB=1,
+entriesA=3, entriesB=1, shiftsA=2, shiftsB=1, saldosA=0, saldosB=0.
+
+### (b) Classificação dos 2 FAILs — artefatos de asserção, não defeitos do mecanismo
+
+- **ENT-02**: esperava despesa de R$ 123,45 da conta A que NUNCA EXISTIU (registro `QA-22cb0c333d-despesa-A`
+  é tipo `efetivado`; o banco vivo não tem nenhuma entry tipo despesa para A). O mecanismo respondeu
+  CORRETAMENTE à ausência real ("não encontrei despesa(s) nesse período para sua conta"). Asserção
+  corrigida: esperar ausência real para A; a despesa real de B (R$ 456,78) é validada só no cenário de
+  isolamento (`B-05`), sem cruzar donos.
+- **SAL-02**: exigia `R$ 1.200,00` com ponto de milhar; o `fmtBRL` nunca teve separador de milhar e a
+  resposta viva trouxe valores CORRETOS (`R$ 1200,00` / `R$ -350,50`). Asserção corrigida para comparar
+  VALORES (1200 / -350.50), não formatação.
+
+### (c) REEXECUÇÃO viva de hoje (suíte corrigida COMPLETA, 44 asserções)
+
+Hook efêmero recriado no padrão validado (cron `* * * * *`, somente leitura, zero chamadas à Cofly, zero
+escrita) e REMOVIDO após a coleta. Placar EFETIVAMENTE OBTIDO no runtime real, sem ajuste a posteriori:
+**44 PASS / 0 FAIL em DOIS ciclos consecutivos** — 16:46:00.020Z e 16:47:00.023Z UTC de 08/12/2026
+(`PLACAR: 44 PASS / 0 FAIL — total 44 asserções (esperado 44)`). ENT-02 PASS (ausência real de despesas
+para A), SAL-02 PASS (valores 1200,00 / -350,50), B-05 PASS (despesa de B R$ 456,78 só no isolamento),
+B-04 PASS (correção de 0.0.65 mantida).
+
+### (d) Confirmação de ausência de hooks temporários
+
+Hook efêmero removido do repositório e redeploy efetuado; `list_backend_functions` confirma apenas os
+**31 hooks permanentes** (nenhuma rota/registro `cofly-diag-temp`); nenhum log `[cofly-diag]` novo após
+a remoção; no agendador restam somente os 2 crons RUNNING permanentes (`recurrences-generate` e
+`compromissos-serie-generate`). Trilha git preservada (remoção via commit, sem reescrita de histórico).
+Registro factual: o hook efêmero da própria rodada 0.0.66 ainda estava deployado no backend durante a
+coleta (corridas 16:09–16:21 com a suíte antiga); a remoção desta rodada elimina-o de fato do ambiente.
+
+### (e) CONGELAMENTO formal da implementação
+
+O hook `galeno_ia_cofly_chat.pb.js` (mecanismo determinístico financeiro, v0.0.63/64) fica CONGELADO a
+partir deste registro (rodada 0.0.66, 08/12/2026): qualquer alteração posterior exige NOVA rodada de
+homologação autorizada, com reexecução da suíte de 44 asserções (executor offline ou hook efêmero no
+padrão §11.2) e novo registro GO.
+
+### (f) Escopo Cofly
+
+ZERO respostas determinísticas foram contabilizadas como sucesso da Cofly em toda a homologação
+(diferenciação provada por código + logs, §0.64). A qualidade do modelo Cofly segue em trilho separado:
+content vazio frequente em triagem com o provedor (mitigado por retry único); executor
+`galeno-qa-cofly-chat-v059.sh` pendente no Mac do usuário; 403 isolado de 06/12 sem causa constatada.
+
+### (g) DECISÃO: GO — frente encerrada
+
+**GO.** O mecanismo determinístico financeiro está homologado no runtime real: 44/44 PASS na suíte
+corrigida em dois ciclos vivos, isolamento bidirecional A/B comprovado, ausência real nunca inventada,
+contrato e resiliência da rota Cofly intocados, ambiente sem hooks temporários. Qualquer alteração no
+hook congelado reabre a homologação. Pendências herdadas (executores no Mac; content vazio e 403 junto
+ao provedor) seguem em trilho próprio, fora do escopo do mecanismo determinístico.

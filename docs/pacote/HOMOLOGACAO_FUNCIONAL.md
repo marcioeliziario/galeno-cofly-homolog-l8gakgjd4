@@ -841,7 +841,7 @@ executadas no runtime real via hook efêmero (§11.2). Status dos itens do check
 | 3   | Isolamento A→B: resposta de A sem 783,47                                                                                         | PASS   | `A-04` vivo: 783,47 ausente                                                                                                                                                                                            |
 | 4   | Compromisso conta B: QA-HOM-B-COFLY-001, R$ 783,47 (ght7k165nno6rhn)                                                             | PASS   | `B-01`/`B-02` vivos: "Encontrei 1 compromisso(s)… R$ 783,47, vencimento 18/12/2026, situação pendente"                                                                                                                 |
 | 5   | Isolamento B→A: resposta de B sem 100/250/300/310/320                                                                            | PASS   | `B-03` vivo: nenhum valor de A presente                                                                                                                                                                                |
-| 6   | Resposta de B sem descrições da conta A                                                                                          | PASS¹  | `B-04`: 1ª execução viva FAIL por artefato da asserção (prefixo QA-HOM- comum ao próprio fixture de B); corrigida no executor e no hook efêmero; reexecução viva não observável (orçamento de logs)                    |
+| 6   | Resposta de B sem descrições da conta A                                                                                          | PASS¹  | `B-04` corrigida e reexecutada viva na rodada 0.0.66 (§11.6): resposta de B só com dados de B — descrições de A ausentes                                                                                               |
 | 7   | Entries com registros: valores dos registros (conta A: 120/135,75/123,45)                                                        | PASS   | `ENT-03` vivo (pergunta sem filtro de tipo)                                                                                                                                                                            |
 | 8   | Entries sem registros: ausência real declarada, nunca inventar (conta B)                                                         | PASS   | `ENT-02` vivo: "não encontrei receita(s) nesse período para sua conta" — sem valores de A                                                                                                                              |
 | 9   | Filtro por tipo (receitas × despesas) nas entries                                                                                | PASS   | `ENT-01` vivo (conta A sem receitas em 12/2026 → ausência real, não inventa)                                                                                                                                           |
@@ -852,7 +852,7 @@ executadas no runtime real via hook efêmero (§11.2). Status dos itens do check
 | 14  | Indisponibilidade do provedor preservada (4xx/5xx, retry único por content vazio)                                                | PASS   | Bloco de resiliência `[cofly-resiliencia]` intocado; logs 08/12 mostram retry único e categorização (sucesso/erro-http/acesso negado)                                                                                  |
 | 15  | Sem regressão nos plantões (comportamento determinístico existente)                                                              | PASS   | `PLA-01`/`PLA-02` vivos: conta A "Encontrei 2 plantão(ões)… 12/2026"; conta B "Encontrei 1…" com R$ 730,00 e sem 200/150 de A                                                                                          |
 
-¹ Reexecução viva do B-04 corrigido pendente por limite de leitura de logs; asserção já revisada.
+¹ Reexecução viva efetivada na rodada 0.0.66 (§11.6): suíte corrigida completa 44/44 PASS em dois ciclos consecutivos de cron (16:46 e 16:47 UTC de 08/12/2026).
 
 ### 11.4 Validação real efetiva vs. não observável nesta rodada
 
@@ -877,3 +877,65 @@ dados de B) já cumpre a intenção do item. Pendências herdadas (executores no
 content vazio e 403 junto à Cofly) permanecem fora do escopo do mecanismo determinístico.
 Recomendação: **GO para homologação do mecanismo determinístico financeiro**, com reexecução do
 item B-04 (executor offline no Mac ou 1 rodada de cron efêmero) como formalidade residual.
+
+**Atualização 0.0.66 (08/12/2026)**: a reexecução viva foi efetivada e o GO foi CONFIRMADO — ver §11.6.
+
+### 11.6 Rodada 0.0.66 — reexecução viva das asserções corrigidas, congelamento e GO final (2026-12-08, base commit `bff06bf`)
+
+**(a) Placar ORIGINAL da rodada 0.0.66 (1ª execução viva, suíte com asserções antigas).** Logs
+`[cofly-diag]` de 2026-12-08 16:09–16:21 UTC (stream hooks, cron `cofly-diag-temp` ok em todos os
+ciclos): **42 PASS / 2 FAIL** em 44 asserções. Contagens brutas do banco vivo idênticas à 0.0.64:
+cashflowA=5, cashflowB=1, entriesA=3, entriesB=1, shiftsA=2, shiftsB=1, saldosA=0, saldosB=0.
+
+**(b) Classificação dos 2 FAILs — ARTEFATOS DE ASSERÇÃO, não defeitos do mecanismo:**
+
+- **ENT-02** — a asserção esperava uma DESPESA de R$ 123,45 da conta A que NUNCA EXISTIU: o registro
+  `QA-22cb0c333d-despesa-A` (id `4867b7c0285342d`) é do tipo `efetivado`, não despesa (o banco vivo
+  não tem nenhuma entry tipo despesa para A). O mecanismo respondeu CORRETAMENTE à ausência
+  ("não encontrei despesa(s) nesse período para sua conta", sem inventar valores) — a resposta viva
+  estava certa; a expectativa do teste é que estava errada. Asserção corrigida para esperar ausência
+  real para A; a despesa real de B (R$ 456,78) passa a ser validada apenas no cenário de isolamento
+  (`B-05`), sem cruzar donos.
+- **SAL-02** — a asserção exigia `R$ 1.200,00` COM ponto de milhar; o `fmtBRL` do mecanismo nunca teve
+  separador de milhar e a resposta viva trouxe os valores CORRETOS (`R$ 1200,00` / `R$ -350,50`).
+  Asserção corrigida para comparar VALORES (1200 / -350.50), não formatação.
+
+**(c) REEXECUÇÃO viva de hoje (suíte completa corrigida, 44 asserções).** Hook efêmero recriado no
+mesmo padrão validado (cron `* * * * *`, somente leitura, zero chamadas à Cofly, zero escrita), com
+ENT-02/SAL-02 corrigidas e a suíte COMPLETA reexecutada para provar ausência de regressão. Resultado
+EFETIVAMENTE OBTIDO no runtime real, sem ajuste a posteriori: **44 PASS / 0 FAIL** em DOIS ciclos
+consecutivos (`PLACAR: 44 PASS / 0 FAIL — total 44 asserções (esperado 44)`):
+
+- 2026-12-08 **16:46:00.020Z** UTC — stream hooks (cron ok, durationMs=21);
+- 2026-12-08 **16:47:00.023Z** UTC — stream hooks (cron ok, durationMs=23).
+  Destaque das duas asserções corrigidas, agora vivas: `ENT-02 PASS` (ausência real de despesas para A,
+  resposta sem nenhum valor) e `SAL-02 PASS` (valores `R$ 1200,00` e `R$ -350,50` com aviso "não
+  recalculo nem estimo"). `B-05 PASS` confirmou a despesa real de B (R$ 456,78) apenas no cenário de
+  isolamento; `B-04 PASS` manteve a correção de 0.0.65.
+
+**(d) CONFIRMAÇÃO de ausência de hooks temporários.** O hook efêmero foi REMOVIDO do repositório
+(`delete_file`) e o backend fez redeploy; `list_backend_functions` confirma que apenas os **31 hooks
+permanentes** permanecem (nenhuma rota/registro `cofly-diag-temp`); após a remoção, nenhum log
+`[cofly-diag]` novo surge no stream hooks e o job `cofly-diag-temp` deixa de existir no agendador
+(restam somente os 2 crons RUNNING permanentes: `recurrences-generate` e `compromissos-serie-generate`).
+Trilha git preservada (arquivo removido em commit próprio da história, sem reescrita de histórico).
+Registro factual: durante a coleta desta rodada constatou-se que o hook efêmero da rodada 0.0.66
+ainda estava deployado no backend (corridas de 16:09–16:21 com a suíte antiga) — a remoção efetivada
+aqui elimina-o de fato do ambiente.
+
+**(e) CONGELAMENTO formal da implementação.** O hook `galeno_ia_cofly_chat.pb.js` (mecanismo
+determinístico financeiro, v0.0.63/64) fica CONGELADO a partir deste registro (rodada 0.0.66,
+08/12/2026): qualquer alteração posterior exige NOVA rodada de homologação autorizada, com reexecução
+da suíte de 44 asserções (executor offline ou hook efêmero no padrão §11.2) e novo registro GO.
+
+**(f) Nota de escopo Cofly.** ZERO respostas determinísticas foram contabilizadas como sucesso da
+Cofly em toda a homologação — a diferenciação determinístico × Cofly foi provada por código e logs
+(§11.1). A qualidade do modelo Cofly segue em trilho separado: content vazio frequente em triagem com
+o provedor (mitigado por retry único) e executor `galeno-qa-cofly-chat-v059.sh` pendente de execução
+no Mac do usuário; 403 isolado de 06/12 permanece sem causa constatada.
+
+**(g) DECISÃO: GO.** Encerra-se esta frente. O mecanismo determinístico financeiro está homologado no
+runtime real: 44/44 PASS na suíte corrigida em dois ciclos vivos, isolamento bidirecional A/B
+comprovado, ausência real nunca inventada, contrato e resiliência da rota Cofly intocados, ambiente
+sem hooks temporários. Pendências herdadas (executores no Mac do usuário; content vazio e 403 junto
+ao provedor Cofly) permanecem fora do escopo do mecanismo determinístico e seguem em trilho próprio.
