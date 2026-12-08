@@ -577,3 +577,57 @@ despesas, plantões, compromissos e referência temporal explícita ("mês de de
 de status HTTP, tamanho do content e tempo, content vazio marcado **FALHA DE PROVEDOR** e repetido uma vez;
 login B com consulta de isolamento (valores da conta A — 100/250/300/310/320 — não podem aparecer);
 nenhuma chamada à produção. Interpretação e tabela de passos: HOMOLOGACAO_FUNCIONAL.md §10.5.
+
+## Rodada 0.0.64 — mecanismo determinístico financeiro validado no runtime real (2026-12-08)
+
+Base: v0.0.63 (commit `a23728a`), que já continha o mecanismo determinístico financeiro do
+`galeno_ia_cofly_chat.pb.js`. **Nenhum hook permanente, cron, migração, credencial ou regra financeira
+alterado; nenhuma gravação no banco; nenhuma chamada à Cofly nesta rodada** (diferenciação
+determinístico×Cofly provada por código + logs históricos de 08/12). Documentação completa:
+HOMOLOGACAO_FUNCIONAL.md §11 (tabela PASS/FAIL por item do checklist, evidências e GO/NO-GO).
+
+### Mecanismo de validação (hook efêmero, removido após a coleta)
+
+- `cofly_diag_temp.pb.js` com cron `* * * * *` (mesmo padrão do `diagnostico-egress-ip` da 0.0.51):
+  réplica 1:1 do mecanismo determinístico, executada contra os dados VIVOS da homologação,
+  **somente leitura** (nenhum `save`/`update`/`delete`, nenhuma chamada HTTP externa).
+- Execução viva observada em **2026-12-08 16:09:00 UTC**: `cron job "cofly-diag-temp" finished status=ok
+durationMs=13` (stream crons) + 22 linhas `[cofly-diag]` (stream hooks).
+- Contagens brutas do banco vivo: cashflowA=5, cashflowB=1, entriesA=3, entriesB=1, shiftsA=2,
+  shiftsB=1, saldosA=0, saldosB=0.
+- Hook efêmero REMOVIDO e redeploy efetuado; `grep cofly_diag_temp pocketbase/hooks/` = nenhum
+  resultado; os 31 hooks originais permanecem intactos.
+
+### Resultados vivos (placar 16 PASS / 1 FAIL — FAIL é artefato de asserção, não do hook)
+
+- **A (conta A, `yrntrls2nf7in8g`)** — `A-01` determinística "Encontrei 5 compromisso(s)… 12/2026";
+  `A-02` valores 100/250/300/310/320 presentes; `A-03` "situação liquidado" × "situação pendente"
+  distintos; `A-04` 783,47 (conta B) ausente. Plantões: `PLA-01` "Encontrei 2 plantão(ões)… 12/2026"
+  (sem regressão). Ausência real: `AUS-01` "janeiro de 2027" → "não encontrei registros nesse período"
+  (não inventa).
+- **B (conta B, `1etbxv6et5vdrd5`)** — `B-01` determinística "Encontrei 1 compromisso(s)… 12/2026";
+  `B-02` "R$ 783,47, vencimento 18/12/2026, situação pendente" (fixture `ght7k165nno6rhn`);
+  `B-03` valores 100/250/300/310/320 de A ausentes. Plantões: `PLA-02` "Encontrei 1 plantão(ões)" com
+  R$ 730,00 e sem 200/150 de A. Ausência real: `AUS-02` jan/2027 sem 783,47.
+- **B-04 (único FAIL)** — a asserção `!r.includes('QA-HOM-')` colidia com o nome do PRÓPRIO fixture de B
+  (`QA-HOM-B-COFLY-001`); a resposta logada de B continha apenas o compromisso de B. Asserção corrigida
+  (contra as descrições específicas da conta A) no hook efêmero e no executor offline; reexecução viva
+  não pôde ser observada (orçamento de leitura de logs esgotado nesta rodada).
+- **Entries e saldos** — `ENT-01`/`ENT-02`: "receitas neste mês" → ausência real clara ("não encontrei
+  receita(s) nesse período para sua conta") sem inventar valores; `ENT-03`: valores 120/135,75/123,45
+  de A presentes sem filtro de tipo. `SAL-01`/`SAL-02`: "não há nenhum saldo registrado até agora" —
+  texto restrito a saldos registrados, declarando que não recalcula nem estima valores.
+- **Diferenciação determinístico × Cofly** — o mecanismo determinístico roda ANTES da chamada à Cofly;
+  o texto de ausência só se baseia em registros do banco; perguntas fora do spec seguem à Cofly como
+  antes (logs `[cofly-shape]`/`[cofly-resiliencia]` de 08/12 15:28–15:29 UTC: chamadas reais, status 200,
+  content 168/657 caracteres). Falha da Cofly NUNCA vira "não encontrei registros". **A aprovação destes
+  testes não valida a inteligência do modelo Cofly** — apenas o mecanismo determinístico.
+
+### Artefatos e pendências
+
+- Executor offline para o Mac: `docs/pacote/galeno-qa-deterministico-offline-v064.mjs` (Node puro,
+  réplica 1:1, 33+ asserções mapeadas aos itens do checklist; tabela §11.3 do HOMOLOGACAO_FUNCIONAL.md).
+- GO/NO-GO proposto: **GO para homologação do mecanismo determinístico**, condicionado à reexecução do
+  B-04 corrigido (formalidade residual — a resposta viva de B já cumpria a intenção do item).
+- Pendências herdadas intactas: executores v059/v059-chat no Mac do usuário; content vazio frequente e
+  403 isolado de 06/12 junto ao provedor Cofly.

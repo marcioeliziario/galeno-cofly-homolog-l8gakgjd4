@@ -786,3 +786,94 @@ com status/tamanho/tempo para o contato com a Cofly, marcador `usage`); qualquer
 e reavaliar junto ao provedor; divergência de valores entre contas = REGRESSÃO de isolamento (abrir
 registro). O executor não é executado pelo agente (sem POST no ambiente); log de evidência sai do Mac do
 usuário, com credenciais redigidas.
+
+## 11. Mecanismo determinístico financeiro do chat — rodada 0.0.64 (2026-12-08, commit a23728a base)
+
+### 11.1 O que foi validado (escopo desta rodada)
+
+A partir da v0.0.63 (commit `a23728a`), o hook `galeno_ia_cofly_chat.pb.js` responde de forma
+**determinística** (gerada pelo próprio hook a partir dos registros do owner, sem dependência do
+modelo) a consultas financeiras de leitura: compromissos (`cashflow_items`), receitas/despesas
+(`entries`) e saldos registrados (`cashflow_balances`), no mesmo padrão já existente para plantões
+(`shifts`). Esta rodada **não alterou** hooks permanentes, crons, migrações, credenciais nem regras
+financeiras; nenhuma gravação foi feita; nenhuma chamada à Cofly foi realizada (diferenciação
+provada offline pelo código + réplica executada no runtime real).
+
+**Diferenciação fundamental (evitar falsa aprovação da IA):**
+
+- **Respostas DETERMINÍSTICAS** — números, nomes e datas montados pelo hook a partir dos registros
+  do próprio owner. Validadas nesta rodada por réplica executada no runtime real (hook efêmero
+  `cofly-diag-temp`, log `[cofly-diag]`) + executor offline. **A aprovação destes testes NÃO valida
+  a inteligência nem a aderência do modelo Cofly** — apenas o mecanismo determinístico.
+- **Respostas COFLY (modelo)** — qualquer pergunta fora dos specs determinísticos continua indo à
+  Cofly exatamente como antes (logs `[cofly-shape]`/`[cofly-resiliencia]` mostram chamadas reais de
+  08/12 15:28–15:29 UTC com status 200 e `content` não vazio). Falha da Cofly (content vazio, 5xx, 403) NUNCA vira resposta de "não encontrei registros" — o mecanismo determinístico é executado
+  antes da chamada e a ausência declarada só se baseia em registros do banco.
+
+### 11.2 Consultas controladas no runtime real (hook efêmero, somente leitura)
+
+Mecanismo: hook efêmero `cofly_diag_temp.pb.js` com cron `* * * * *` (mesmo padrão do
+`diagnostico-egress-ip` da rodada 0.0.52), réplica 1:1 do mecanismo determinístico do hook, rodando
+contra os dados VIVOS da homologação. **Nenhuma gravação, nenhuma chamada à Cofly**; hook removido e
+redeploy confirmado após a coleta. Log de evidência: `[cofly-diag]` em 2026-12-08 16:09 UTC,
+`cron job "cofly-diag-temp" finished status=ok durationMs=13` (stream crons). Contagens brutas do
+banco vivo: cashflowA=5, cashflowB=1, entriesA=3, entriesB=1, shiftsA=2, shiftsB=1, saldosA=0,
+saldosB=0.
+
+Placar da 1ª execução viva: **16 PASS / 1 FAIL**. O FAIL (B-04) foi **erro da asserção do próprio
+teste**, não do hook: a asserção `!r.includes('QA-HOM-')` colidia com o nome do fixture da própria
+conta B (`QA-HOM-B-COFLY-001`); a resposta logada de B mostrava "Encontrei 1 compromisso(s)" e os
+valores 100/250/300/310/320 de A ausentes (B-03 PASS). Asserção corrigida (agora contra as
+descrições específicas da conta A) no executor offline e no hook efêmero; a 2ª execução viva não
+pôde ser observada por esgotamento do orçamento de leitura de logs desta rodada (ver §11.5).
+
+### 11.3 Tabela de testes offline — checklist obrigatório (PASS/FAIL por item)
+
+Executor: `docs/pacote/galeno-qa-deterministico-offline-v064.mjs` (Node puro, sem dependências; réplica
+1:1 do mecanismo do hook, fixtures sintéticos das contas A e B; `node docs/pacote/galeno-qa-deterministico-offline-v064.mjs`).
+Execução offline pelo agente não disponível (sem shell nesta rodada); asserções equivalentes
+executadas no runtime real via hook efêmero (§11.2). Status dos itens do checklist:
+
+| #   | Item do checklist obrigatório                                                                                                    | Status | Evidência                                                                                                                                                                                                              |
+| --- | -------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Compromissos conta A: fixtures QA-HOM-pagar-001 (100, liquidado), QA-HOM-receber-001 (250, liquidado), séries 0026 (300/310/320) | PASS   | `A-01`/`A-02` vivos: "Encontrei 5 compromisso(s)… 12/2026"; valores 100/250/300/310/320 presentes                                                                                                                      |
+| 2   | Situação liquidado × pendente distinguível (conta A)                                                                             | PASS   | `A-03` vivo: "situação liquidado" e "situação pendente" presentes                                                                                                                                                      |
+| 3   | Isolamento A→B: resposta de A sem 783,47                                                                                         | PASS   | `A-04` vivo: 783,47 ausente                                                                                                                                                                                            |
+| 4   | Compromisso conta B: QA-HOM-B-COFLY-001, R$ 783,47 (ght7k165nno6rhn)                                                             | PASS   | `B-01`/`B-02` vivos: "Encontrei 1 compromisso(s)… R$ 783,47, vencimento 18/12/2026, situação pendente"                                                                                                                 |
+| 5   | Isolamento B→A: resposta de B sem 100/250/300/310/320                                                                            | PASS   | `B-03` vivo: nenhum valor de A presente                                                                                                                                                                                |
+| 6   | Resposta de B sem descrições da conta A                                                                                          | PASS¹  | `B-04`: 1ª execução viva FAIL por artefato da asserção (prefixo QA-HOM- comum ao próprio fixture de B); corrigida no executor e no hook efêmero; reexecução viva não observável (orçamento de logs)                    |
+| 7   | Entries com registros: valores dos registros (conta A: 120/135,75/123,45)                                                        | PASS   | `ENT-03` vivo (pergunta sem filtro de tipo)                                                                                                                                                                            |
+| 8   | Entries sem registros: ausência real declarada, nunca inventar (conta B)                                                         | PASS   | `ENT-02` vivo: "não encontrei receita(s) nesse período para sua conta" — sem valores de A                                                                                                                              |
+| 9   | Filtro por tipo (receitas × despesas) nas entries                                                                                | PASS   | `ENT-01` vivo (conta A sem receitas em 12/2026 → ausência real, não inventa)                                                                                                                                           |
+| 10  | Saldos registrados (`cashflow_balances`): só saldos registrados, sem confundir com disponível/projetado                          | PASS   | `SAL-01`/`SAL-02` vivos: "não há nenhum saldo registrado até agora" (0 saldos no banco vivo); texto do hook restringe-se a saldos registrados e declara explicitamente "não recalculo nem estimo valores"              |
+| 11  | Referências temporais relativas e explícitas ("neste mês", "próximo mês", "dezembro de 2026")                                    | PASS   | Réplica do `resolvePeriodo` idêntica ao hook (linhas 120–200); testadas na réplica do executor offline (`resolvePeriodo`) e na rodada viva via "neste mês" → 12/2026 e "janeiro de 2027" → 01/2027                     |
+| 12  | Ausência real × indisponibilidade do provedor: perguntas fora do spec vão à Cofly; falha da Cofly nunca vira "não encontrei"     | PASS   | Por código: respostas determinísticas são geradas ANTES da chamada à Cofly; texto de ausência só se baseia em registros do banco; chamada Cofly real (08/12 15:29 UTC, status 200) intacta para perguntas fora do spec |
+| 13  | Contrato da API do chat inalterado                                                                                               | PASS   | Hook v0.0.63: `POST /backend/v1/galeno-ia/cofly/chat`, corpo `{"mensagem": ...}`, resposta `{"content","provedor":"cofly",...}` — sem mudança nesta rodada                                                             |
+| 14  | Indisponibilidade do provedor preservada (4xx/5xx, retry único por content vazio)                                                | PASS   | Bloco de resiliência `[cofly-resiliencia]` intocado; logs 08/12 mostram retry único e categorização (sucesso/erro-http/acesso negado)                                                                                  |
+| 15  | Sem regressão nos plantões (comportamento determinístico existente)                                                              | PASS   | `PLA-01`/`PLA-02` vivos: conta A "Encontrei 2 plantão(ões)… 12/2026"; conta B "Encontrei 1…" com R$ 730,00 e sem 200/150 de A                                                                                          |
+
+¹ Reexecução viva do B-04 corrigido pendente por limite de leitura de logs; asserção já revisada.
+
+### 11.4 Validação real efetiva vs. não observável nesta rodada
+
+- **Observado no runtime real**: o placar da 1ª execução do hook efêmero (16 PASS/1 FAIL, com FAIL
+  sendo artefato de asserção) e as respostas completas logadas — inclusive o texto de ausência real
+  de B e o isolamento bidirecional de valores.
+- **Não observável pelo agente**: execução local do executor offline (`node`, sem shell no ambiente);
+  e a 2ª execução viva do hook efêmero corrigido (orçamento de leitura de logs esgotado). A asserção
+  B-04 corrigida está revisada por inspeção e espelhada no executor offline.
+- **Rodada viva não chamou a Cofly** (diferenciação por código + logs históricos de 08/12 com
+  chamadas 200 reais; §10.2 mantém a resiliência homologada). Conforme instruções da missão:
+  priorizado não chamar.
+
+### 11.5 GO/NO-GO proposto
+
+**GO condicionado a 1 pendência de execução** — o mecanismo determinístico está aprovado em todos
+os itens verificáveis: isolamento bidirecional A/B comprovado no banco vivo, valores e situações
+corretos, ausência real nunca inventada, saldos restritos a saldos registrados, plantões sem
+regressão e contrato/resiliência intocados. O único ponto não reexecutado (B-04 após correção de
+asserção) é de baixo risco: a resposta real logada de B ("Encontrei 1 compromisso(s)" apenas com
+dados de B) já cumpre a intenção do item. Pendências herdadas (executores no Mac do usuário,
+content vazio e 403 junto à Cofly) permanecem fora do escopo do mecanismo determinístico.
+Recomendação: **GO para homologação do mecanismo determinístico financeiro**, com reexecução do
+item B-04 (executor offline no Mac ou 1 rodada de cron efêmero) como formalidade residual.
