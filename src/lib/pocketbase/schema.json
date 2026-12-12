@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T04:31:20.162Z",
+  "generatedAt": "2026-12-12T04:39:02.347Z",
   "collections": [
     {
       "name": "users",
@@ -3294,6 +3294,38 @@
         }
       ],
       "indexes": []
+    },
+    {
+      "name": "asaas_sandbox",
+      "type": "base",
+      "apiRules": {
+        "list": null,
+        "view": null,
+        "create": null,
+        "update": null,
+        "delete": null
+      },
+      "fields": [
+        {
+          "name": "subject",
+          "type": "text",
+          "required": true,
+          "system": false
+        },
+        {
+          "name": "version_no",
+          "type": "number",
+          "required": false,
+          "system": false
+        },
+        {
+          "name": "snapshot",
+          "type": "text",
+          "required": true,
+          "system": false
+        }
+      ],
+      "indexes": ["CREATE UNIQUE INDEX idx_asaas_subject ON asaas_sandbox (subject)"]
     }
   ]
 }
