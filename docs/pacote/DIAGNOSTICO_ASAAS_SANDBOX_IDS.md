@@ -1,5 +1,69 @@
 # Diagnóstico Asaas Sandbox — IDs sintéticos (rodada 2026-12-12)
 
+## Rodada 0.0.76 — IDÊNTICOS OBTIDOS (coleta com padrão cronAdd)
+
+A 0.0.76 repetiu o diagnóstico com o padrão que já funcionou na 0.0.70
+(hook efêmero via `cronAdd('* * * * *', handler)`, console.log prefixado,
+padrão `diagnostico-egress-ip` / `[cofly-diag]`) — **diferente da 0.0.75**,
+que usava outro mecanismo e não produziu log nenhum.
+
+### Evidência crua capturada (logs `hooks`, 2026-12-12)
+
+| hora UTC      | linha de log                                                         |
+| ------------- | -------------------------------------------------------------------- |
+| 05:04:00.649Z | `[asaas-diag] clientes http=200 hasMore=false total=1 returned=1`    |
+| 05:04:00.649Z | `[asaas-diag] cliente=cus_000010362014`                              |
+| 05:04:00.948Z | `[asaas-diag] assinaturas http=200 hasMore=false total=1 returned=1` |
+| 05:04:00.948Z | `[asaas-diag] assinatura=sub_c4rfb43xrgud95he http=200`              |
+| 05:04:00.948Z | `[asaas-diag] FIM_OK`                                                |
+
+### IDs sintéticos confirmados
+
+- Cliente: **`cus_000010362014`** — nome exato
+  "TESTE Galeno Assinante 001", `hasMore=false`, exatamente 1 resultado
+  (`total=1`, `returned=1`), formato `cus_` validado por regex no handler.
+- Assinatura: **`sub_c4rfb43xrgud95he`** — única assinatura do cliente com
+  `billingType=CREDIT_CARD`, `cycle=MONTHLY`, `value=39.9` (filtrado no
+  handler; contagem após filtro = 1), formato `sub_` validado por regex.
+- Provas de origem Sandbox: host fixo `https://api-sandbox.asaas.com/v3`
+  no handler + ambas as chamadas com **HTTP 200**; código de execução
+  `idempotente` (somente GET, sem POST/PUT/DELETE ao provedor).
+
+### Observação técnica (registro da rodada)
+
+- Na 1ª execução (05:03) o handler logou
+  `VALIDACAO_FALHOU clientes_http_undefined`: a resposta de `$http.send`
+  em pb_hooks expõe o código HTTP como **`res.statusCode`**, não `res.status`
+  (docs: `pocketbase.io/jsvm/functions/_http.send.html`). Corrigido em
+  runtime durante a mesma rodada; a 2ª execução (05:04) seguiu até `FIM_OK`.
+- Linhas `[asaas-diag]` com formato diferente (`HTTP 200 customers`,
+  `customers_total=1`…) às 05:01 são de um hook de diagnóstico ainda
+  deployado de rodada anterior — fora do escopo desta 0.0.76.
+- Cron efêmero rodou 3 vezes (05:01, 05:03, 05:04), todas `status: ok`
+  (durações 1556/633/937 ms, tempo real de HTTP — handler executou de fato).
+
+### Limpeza
+
+- `pocketbase/hooks/asaas_diag_temp.pb.js` removido e backend re-deployado.
+- Confirmação direta (`list_backend_functions` / `list_scheduled_jobs`) do
+  retorno ao estado permanente ficou **sem leitura nova** nesta rodada (o
+  cache das ferramentas devolvia resultado idêntico ao pré-deploy); a prova
+  indireta é o log de `crons`: nenhuma execução de `asaas-diag-temp` após
+  05:04. Confirmação viva fica como pendência pontual da rodada seguinte.
+
+### Restrições respeitadas
+
+- Somente GET ao Asaas (duas chamadas `GET /v3/customers?name=...&limit=100`
+  e `GET /v3/subscriptions?customer={id}&limit=100` — a segunda apenas na
+  execução 05:04). Nenhum POST/PUT/DELETE, nenhuma escrita em coleções,
+  nenhuma env criada/alterada, migrações e crons permanentes intocados.
+- Logs não contêm chave, headers, payloads, corpo de erro do provedor nem
+  dados pessoais — apenas código HTTP, contagens, IDs sintéticos e flags.
+
+---
+
+## Rodada 0.0.75 (2026-12-12) — sem coleta
+
 Contexto: homologação isolada, autorizada pelo proprietário. Objetivo: obter os
 identificadores sintéticos da conta de teste Asaas sandbox (cliente
 "TESTE Galeno Assinante 001" e assinatura mensal CREDIT_CARD 39.90) e provas de
